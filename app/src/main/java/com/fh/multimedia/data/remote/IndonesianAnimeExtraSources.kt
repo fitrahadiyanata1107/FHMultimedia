@@ -1,0 +1,264 @@
+package com.fh.multimedia.data.remote
+
+import com.fh.multimedia.data.model.VideoEpisode
+import com.fh.multimedia.data.model.VideoSeries
+import com.fh.multimedia.data.model.VideoSeriesDetail
+import com.fh.multimedia.data.model.VideoSourceType
+import com.fh.multimedia.data.model.VideoStreamServer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.jsoup.Jsoup
+import java.net.URI
+import java.net.URLEncoder
+
+/**
+ * Lightweight HTML scrapers for 5 verified-live Indonesian anime sources:
+ * AnoBoy, Kuramanime, Kuronime, Oploverz, and Nimegami.
+ * Uses standard Jsoup selectors + safe iframe/direct stream extraction.
+ */
+class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
+
+    data class SiteConfig(
+        val source: VideoSourceType,
+        val baseUrl: String,
+        val searchPath: String,
+        val idPrefix: String,
+        val extraPaths: List<String> = emptyList()
+    )
+
+    private val sites = mapOf(
+        VideoSourceType.ANOBOY to SiteConfig(
+            VideoSourceType.ANOBOY, "https://anoboy.art", "/?s=", "anoboy",
+            extraPaths = listOf("/anime-list/", "/page/2/", "/page/3/")
+        ),
+        VideoSourceType.KURAMANIME to SiteConfig(
+            VideoSourceType.KURAMANIME, "https://v21.kuramanime.bet", "/anime?search=", "kuramanime",
+            extraPaths = listOf("/anime?order_by=updated", "/anime?order_by=popular", "/quick/movie")
+        ),
+        VideoSourceType.KURONIME to SiteConfig(
+            VideoSourceType.KURONIME, "https://kuronime.sbs", "/?s=", "kuronime",
+            extraPaths = listOf("/anime/", "/movie/", "/page/2/")
+        ),
+        VideoSourceType.OPLOVERZ to SiteConfig(
+            VideoSourceType.OPLOVERZ, "https://oploverz.mov", "/?s=", "oploverz",
+            extraPaths = listOf("/anime/", "/page/2/", "/page/3/")
+        ),
+        VideoSourceType.NIMEGAMI to SiteConfig(
+            VideoSourceType.NIMEGAMI, "https://nimegami.id", "/?s=", "nimegami",
+            extraPaths = listOf("/anime-list/", "/page/2/", "/page/3/")
+        ),
+        VideoSourceType.NONTONANIMEID to SiteConfig(
+            VideoSourceType.NONTONANIMEID, "https://nontonanimeid.stream", "/?s=", "nontonanimeid",
+            extraPaths = listOf("/anime/", "/movie/", "/page/2/")
+        ),
+        VideoSourceType.ANIMEKU to SiteConfig(
+            VideoSourceType.ANIMEKU, "https://animeku.im", "/?s=", "animeku",
+            extraPaths = listOf("/anime-list", "/movie", "/donghua-list")
+        ),
+        VideoSourceType.LK21 to SiteConfig(
+            VideoSourceType.LK21, "https://tv14.lk21official.cc", "/?s=", "lk21",
+            extraPaths = listOf("/populer", "/rating", "/latest", "/genre/action", "/genre/horror", "/genre/comedy", "/genre/romance", "/genre/sci-fi", "/genre/anime")
+        )
+    )
+
+    fun baseUrlFor(source: VideoSourceType): String = sites[source]?.baseUrl ?: ""
+
+    private fun fetchHtml(url: String, referer: String): String? = runCatching {
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+            .header("Accept-Language", "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7")
+            .header("Referer", referer)
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            resp.body?.string()
+        }
+    }.getOrNull()
+
+    suspend fun fetchHome(source: VideoSourceType, limit: Int = Int.MAX_VALUE): List<VideoSeries> = withContext(Dispatchers.IO) {
+        val cfg = sites[source] ?: return@withContext emptyList()
+        val out = LinkedHashMap<String, VideoSeries>()
+        val pages = listOf("") + cfg.extraPaths
+        for (path in pages) {
+            if (out.size >= limit) break
+            val url = if (path.isBlank()) cfg.baseUrl else "${cfg.baseUrl}$path"
+            val html = fetchHtml(url, "${cfg.baseUrl}/") ?: continue
+            for (item in parseCatalog(html, cfg, limit - out.size)) {
+                out.putIfAbsent(item.id, item)
+            }
+        }
+        out.values.toList()
+    }
+
+    suspend fun search(source: VideoSourceType, query: String, limit: Int = 20): List<VideoSeries> = withContext(Dispatchers.IO) {
+        val cfg = sites[source] ?: return@withContext emptyList()
+        val q = query.trim()
+        if (q.isBlank()) return@withContext emptyList()
+        val encoded = URLEncoder.encode(q, "UTF-8")
+        val html = fetchHtml("${cfg.baseUrl}${cfg.searchPath}$encoded", "${cfg.baseUrl}/") ?: return@withContext emptyList()
+        parseCatalog(html, cfg, limit)
+    }
+
+    suspend fun fetchDetail(series: VideoSeries): VideoSeriesDetail? = withContext(Dispatchers.IO) {
+        val cfg = sites[series.source] ?: return@withContext null
+        val pageUrl = series.id.removePrefix("${cfg.idPrefix}:")
+        if (!pageUrl.startsWith("http")) return@withContext null
+        val html = fetchHtml(pageUrl, "${cfg.baseUrl}/") ?: return@withContext null
+        parseDetail(html, pageUrl, series, cfg)
+    }
+
+    suspend fun fetchStreams(episodeId: String, source: VideoSourceType): List<VideoStreamServer> = withContext(Dispatchers.IO) {
+        val cfg = sites[source] ?: return@withContext emptyList()
+        val epUrl = episodeId.removePrefix("${cfg.idPrefix}:ep:")
+        if (!epUrl.startsWith("http")) return@withContext emptyList()
+        val html = fetchHtml(epUrl, "${cfg.baseUrl}/") ?: return@withContext emptyList()
+        parseStreams(html, epUrl, source)
+    }
+
+    private fun resolveUrl(baseUrl: String, href: String): String {
+        val h = href.trim()
+        if (h.isBlank()) return ""
+        return runCatching {
+            when {
+                h.startsWith("http://") || h.startsWith("https://") -> h
+                h.startsWith("//") -> "https:$h"
+                else -> URI(baseUrl).resolve(h).toString()
+            }
+        }.getOrDefault("")
+    }
+
+    private fun parseCatalog(html: String, cfg: SiteConfig, limit: Int): List<VideoSeries> {
+        val doc = Jsoup.parse(html, cfg.baseUrl)
+        val out = LinkedHashMap<String, VideoSeries>()
+        val anchors = doc.select(
+            "article a[href], .bsx a[href], .product__item a[href], .anime__item a[href], .listupd a[href], .jdlz a[href], .thumb a[href], .amv a[href]"
+        )
+        for (a in anchors) {
+            if (out.size >= limit) break
+            val href = resolveUrl(cfg.baseUrl, a.attr("href"))
+            if (!href.startsWith("http") || href == "${cfg.baseUrl}/" || href.contains("#")) continue
+            val img = a.selectFirst("img") ?: a.parent()?.selectFirst("img")
+            val title = sequenceOf(
+                a.attr("title"),
+                a.selectFirst(".tt, .title, h2, h3, h4, .entry-title")?.text().orEmpty(),
+                img?.attr("alt").orEmpty(),
+                a.text()
+            ).map { it.replace(Regex("\\s+"), " ").trim() }
+                .firstOrNull { it.length >= 3 && !it.equals("home", true) && !it.equals("next", true) }
+                ?: continue
+            val poster = img?.let {
+                listOf("data-src", "data-lazy-src", "data-litespeed-src", "src")
+                    .firstNotNullOfOrNull { attr ->
+                        resolveUrl(cfg.baseUrl, it.attr(attr)).takeIf { u -> u.startsWith("http") && !u.contains("data:image") }
+                    }
+            }.orEmpty()
+            val badge = a.selectFirst(".epx, .ep, .typez, .bt, .status, .badge")?.text()?.trim().orEmpty()
+            val id = "${cfg.idPrefix}:$href"
+            out.putIfAbsent(
+                id,
+                VideoSeries(
+                    id = id,
+                    source = cfg.source,
+                    title = title,
+                    posterUrl = poster,
+                    status = "Anime Sub ID",
+                    episodeBadge = badge
+                )
+            )
+        }
+        return out.values.toList()
+    }
+
+    private fun parseDetail(html: String, pageUrl: String, series: VideoSeries, cfg: SiteConfig): VideoSeriesDetail {
+        val doc = Jsoup.parse(html, pageUrl)
+        val synopsis = doc.selectFirst(".entry-content p, .sinopsis, .desc, .anime__details__text p, .summary")?.text()?.trim().orEmpty()
+        val epLinks = doc.select(".eplister a[href], .eps_lst a[href], .episodelist a[href], a[href*='/episode/'], a[href*='-episode-']")
+        val episodes = LinkedHashMap<String, VideoEpisode>()
+        for (a in epLinks) {
+            val href = resolveUrl(pageUrl, a.attr("href"))
+            if (!href.startsWith("http")) continue
+            val epTitle = a.text().replace(Regex("\\s+"), " ").trim().ifBlank { "Episode ${episodes.size + 1}" }
+            val epNum = Regex("""(?i)(?:ep|episode)\s*(\d+)""").find(epTitle)?.groupValues?.getOrNull(1)
+                ?: (episodes.size + 1).toString()
+            val id = "${cfg.idPrefix}:ep:$href"
+            episodes.putIfAbsent(id, VideoEpisode(id = id, title = epTitle, episodeNumber = epNum))
+        }
+        // Fallback: if the clicked card is already an episode page, play it directly.
+        if (episodes.isEmpty()) {
+            val id = "${cfg.idPrefix}:ep:$pageUrl"
+            episodes[id] = VideoEpisode(id = id, title = series.title, episodeNumber = "1")
+        }
+        return VideoSeriesDetail(
+            series = series,
+            synopsis = synopsis,
+            episodes = episodes.values.toList()
+        )
+    }
+
+    private fun parseStreams(html: String, epUrl: String, source: VideoSourceType): List<VideoStreamServer> {
+        val doc = Jsoup.parse(html, epUrl)
+        val servers = mutableListOf<VideoStreamServer>()
+        val seen = HashSet<String>()
+
+        // 1. Direct m3u8 / mp4 URLs in page HTML or scripts
+        Regex("""https?://[^"'\s<>\\]+(?:\.m3u8|\.mp4)[^"'\s<>\\]*""", RegexOption.IGNORE_CASE)
+            .findAll(html)
+            .forEach { m ->
+                val url = m.value.replace("\\/", "/")
+                if (seen.add(url)) {
+                    servers.add(
+                        VideoStreamServer(
+                            name = "${source.label} (Direct)",
+                            quality = "HD",
+                            url = url,
+                            serverId = "${source.name}:direct:${servers.size}",
+                            source = source
+                        )
+                    )
+                }
+            }
+
+        // 2. Embedded player iframes
+        doc.select("#pembed iframe, #embed_holder iframe, .video-content iframe, .player-embed iframe, iframe")
+            .forEach { ifr ->
+                val src = listOf("data-litespeed-src", "data-lazy-src", "data-src", "src")
+                    .firstNotNullOfOrNull { attr ->
+                        resolveUrl(epUrl, ifr.attr(attr)).takeIf { u ->
+                            u.startsWith("http") &&
+                                !u.contains("googletagmanager", true) &&
+                                !u.contains("facebook.com", true) &&
+                                !u.contains("disqus", true)
+                        }
+                    } ?: return@forEach
+                if (seen.add(src)) {
+                    servers.add(
+                        VideoStreamServer(
+                            name = "${source.label} (Mirror ${servers.size + 1})",
+                            quality = "Embed",
+                            url = src,
+                            serverId = "${source.name}:iframe:${servers.size}",
+                            source = source
+                        )
+                    )
+                }
+            }
+
+        // 3. Fallback: open the episode page itself in the ad-blocked WebView player
+        if (servers.isEmpty()) {
+            servers.add(
+                VideoStreamServer(
+                    name = "${source.label} (Web Player)",
+                    quality = "Auto",
+                    url = epUrl,
+                    serverId = "${source.name}:web",
+                    source = source
+                )
+            )
+        }
+        return servers
+    }
+}

@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">FH Multimedia</string>
+    <string name="title_discover">Discover</string>
+    <string name="title_search">Search</string>
+    <string name="title_comics">Komik</string>
+    <string name="title_novels">Novel</string>
+    <string name="title_movies">Movies</string>
+    <string name="title_library">Library</string>
+    <string name="title_settings">Pengaturan FH Multimedia</string>
+    <string name="title_hermes_studio">Hermes AI Studio</string>
+    <string name="title_popup_mode">Mode Popup Mengambang</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_load_more">Muat Lebih Banyak</string>
+    <string name="desc_fh_logo">Logo FH Multimedia</string>
+    <string name="desc_popup_mode">Mode Popup dan PiP</string>
+    <string name="desc_theme_toggle">Ganti Tema Gelap atau Terang</string>
+    <string name="desc_hermes_studio">Buka Hermes AI Studio</string>
+    <string name="desc_settings">Buka Pengaturan</string>
+</resources>

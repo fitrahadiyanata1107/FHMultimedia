@@ -1,0 +1,99 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Standard Adaptive Icon Safe-Zone Centered Shield (27..81 inside 66dp safe zone) -->
+    <path
+        android:pathData="M37,28 L71,28 L80,37 L80,71 L71,80 L37,80 L28,71 L28,37 Z"
+        android:strokeWidth="1.8">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="28"
+                android:startY="28"
+                android:endX="80"
+                android:endY="80">
+                <item android:color="#F0131636" android:offset="0.0" />
+                <item android:color="#F00A0D22" android:offset="0.55" />
+                <item android:color="#F01A133C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="28"
+                android:startY="28"
+                android:endX="80"
+                android:endY="80">
+                <item android:color="#22D3EE" android:offset="0.0" />
+                <item android:color="#A855F7" android:offset="0.5" />
+                <item android:color="#FACC15" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Geometric Futuristic "F" (Cyan Gradient) -->
+    <path android:pathData="M35.5,41 L50.5,41 L48.8,45.8 L41.2,45.8 L41.2,49.8 L47.6,49.8 L45.9,54.4 L41.2,54.4 L41.2,64.5 L35.5,64.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="35"
+                android:startY="41"
+                android:endX="50"
+                android:endY="64">
+                <item android:color="#FFFFFF" android:offset="0.0" />
+                <item android:color="#67E8F9" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Geometric Futuristic "H" (Violet Gradient) -->
+    <path android:pathData="M53.0,41 L58.6,41 L58.6,49.8 L66.8,49.8 L66.8,41 L72.4,41 L72.4,64.5 L66.8,64.5 L66.8,54.4 L58.6,54.4 L58.6,64.5 L53.0,64.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="53"
+                android:startY="41"
+                android:endX="72"
+                android:endY="64">
+                <item android:color="#F5F3FF" android:offset="0.0" />
+                <item android:color="#C084FC" android:offset="0.55" />
+                <item android:color="#7C3AED" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Gold-Cyan Play Prism -->
+    <path android:pathData="M60.2,48.9 L65.4,52.1 L60.2,55.3 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="60"
+                android:startY="49"
+                android:endX="65"
+                android:endY="55">
+                <item android:color="#FDE047" android:offset="0.0" />
+                <item android:color="#22D3EE" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Tri-Media Bottom Accent Bars (Komik Cyan, Novel Violet, Movies Gold) -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M39,70.5 h7.5 a1.2,1.2 0 0,1 0,2.4 h-7.5 a1.2,1.2 0 0,1 0,-2.4 z" />
+    <path
+        android:fillColor="#A78BFA"
+        android:pathData="M50.25,70.5 h7.5 a1.2,1.2 0 0,1 0,2.4 h-7.5 a1.2,1.2 0 0,1 0,-2.4 z" />
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M61.5,70.5 h7.5 a1.2,1.2 0 0,1 0,2.4 h-7.5 a1.2,1.2 0 0,1 0,-2.4 z" />
+
+    <!-- Top-Right AI Gold Spark -->
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M71.5,32.5 L72.5,35.3 L75.3,36.3 L72.5,37.3 L71.5,40.1 L70.5,37.3 L67.7,36.3 L70.5,35.3 Z" />
+</vector>
