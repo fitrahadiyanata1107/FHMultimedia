@@ -180,6 +180,13 @@ fun LibraryScreen(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
+        com.fh.multimedia.ui.components.TelegramBackupCard(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            backupJsonProvider = {
+                """{"comics":${history.size},"videos":${videoState.watchHistory.size},"novels":${novelState.history.size},"bookmarks":${bookmarks.size}}"""
+            }
+        )
+
         when (selectedTab) {
             0 -> {
                 val comicItems = if (libCategory in listOf(0, 1)) history.filter {
