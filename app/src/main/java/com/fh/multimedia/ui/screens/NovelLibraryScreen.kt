@@ -281,6 +281,26 @@ fun NovelLibraryScreen(
                     contentPadding = PaddingValues(vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
+                    item {
+                        val novelScheduleItems = remember(state.sekteNovel, state.history) {
+                            (state.sekteNovel + state.history.map { it.novel })
+                                .distinctBy { "${it.source}_${it.id}" }
+                                .map { n ->
+                                    com.fh.multimedia.ui.components.ScheduleCardItem(
+                                        id = "${n.source}_${n.id}",
+                                        title = n.title,
+                                        badge = n.status,
+                                        subtitle = n.source.label,
+                                        posterUrl = n.coverUrl,
+                                        onClick = { viewModel.openNovel(n) }
+                                    )
+                                }
+                        }
+                        com.fh.multimedia.ui.components.WeeklyScheduleBar(
+                            title = "Jadwal Update Novel",
+                            items = novelScheduleItems
+                        )
+                    }
                     // Lanjut Baca (Riwayat Novel) — selalu tampil di paling atas
                     if (state.history.isNotEmpty()) {
                         item {

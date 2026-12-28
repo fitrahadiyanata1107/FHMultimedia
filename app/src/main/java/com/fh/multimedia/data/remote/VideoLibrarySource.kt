@@ -48,6 +48,7 @@ data class VideoHomeCatalog(
     val dramaBoxList: List<VideoSeries> = emptyList(),
     val webDracinList: List<VideoSeries> = emptyList(),
     val dramaShortList: List<VideoSeries> = emptyList(),
+    val draCinemaList: List<VideoSeries> = emptyList(),
     val anoboyList: List<VideoSeries> = emptyList(),
     val kuramanimeList: List<VideoSeries> = emptyList(),
     val kuronimeList: List<VideoSeries> = emptyList(),
@@ -56,6 +57,7 @@ data class VideoHomeCatalog(
     val nontonAnimeIdList: List<VideoSeries> = emptyList(),
     val animekuList: List<VideoSeries> = emptyList(),
     val lk21List: List<VideoSeries> = emptyList(),
+    val klikxxiList: List<VideoSeries> = emptyList(),
     val reelShortList: List<VideoSeries> = emptyList(),
     val anichinCoList: List<VideoSeries> = emptyList(),
     val animeXinList: List<VideoSeries> = emptyList(),
@@ -154,6 +156,7 @@ class VideoLibrarySource(
                     val donghuaWorldDef = async { runCatching { extended.fetchDonghuaWorldHome() }.getOrDefault(emptyList()) }
                     val webDracinDef = async { runCatching { extended.verifiedExtra.fetchWebDracinHome() }.getOrDefault(emptyList()) }
             val dramaShortDef = async { runCatching { extended.verifiedExtra.fetchDramaShortCatalog(Int.MAX_VALUE) }.getOrDefault(emptyList()) }
+            val draCinemaDef = async { runCatching { extended.verifiedExtra.fetchDraCinemaCollections() }.getOrDefault(emptyList()) }
             val anoboyDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.ANOBOY, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val kuramanimeDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.KURAMANIME, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val kuronimeDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.KURONIME, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
@@ -162,6 +165,7 @@ class VideoLibrarySource(
             val nontonAnimeIdDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.NONTONANIMEID, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val animekuDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.ANIMEKU, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val lk21Def = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.LK21, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
+            val klikxxiDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.KLIKXXI, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
                     val reelShortDef = async { runCatching { extended.verifiedExtra.fetchReelShortHome() }.getOrDefault(emptyList()) }
                     val anichinCoDef = async { runCatching { extended.verifiedExtra.fetchAnichinCoHome() }.getOrDefault(emptyList()) }
                     val animeXinDef = async { runCatching { extended.verifiedExtra.fetchAnimeXinHome() }.getOrDefault(emptyList()) }
@@ -184,6 +188,7 @@ class VideoLibrarySource(
                     val dwHome = donghuaWorldDef.await()
                     val wdHome = webDracinDef.await()
             val dsHome = dramaShortDef.await()
+            val dcHome = draCinemaDef.await()
             val abHome = anoboyDef.await()
             val kmHome = kuramanimeDef.await()
             val krHome = kuronimeDef.await()
@@ -192,6 +197,7 @@ class VideoLibrarySource(
             val naHome = nontonAnimeIdDef.await()
             val akHome = animekuDef.await()
             val lkHome = lk21Def.await()
+            val kxHome = klikxxiDef.await()
                     val rsHome = reelShortDef.await()
                     val acHome = anichinCoDef.await()
                     val axHome = animeXinDef.await()
@@ -257,6 +263,7 @@ class VideoLibrarySource(
                         dramaBoxList = dbHome,
                         webDracinList = wdHome,
                 dramaShortList = dsHome,
+                draCinemaList = dcHome,
                 anoboyList = abHome,
                 kuramanimeList = kmHome,
                 kuronimeList = krHome,
@@ -265,6 +272,7 @@ class VideoLibrarySource(
                 nontonAnimeIdList = naHome,
                 animekuList = akHome,
                 lk21List = lkHome,
+                klikxxiList = kxHome,
                         reelShortList = rsHome,
                         anichinCoList = acHome,
                         animeXinList = axHome,
@@ -299,6 +307,7 @@ class VideoLibrarySource(
                         VideoSourceType.DRAMABOX -> cat.dramaBoxList
                         VideoSourceType.WEBDRACIN -> cat.webDracinList
             VideoSourceType.DRAMASHORT -> cat.dramaShortList
+            VideoSourceType.DRACINEMA -> cat.draCinemaList
             VideoSourceType.ANOBOY -> cat.anoboyList
             VideoSourceType.KURAMANIME -> cat.kuramanimeList
             VideoSourceType.KURONIME -> cat.kuronimeList
@@ -307,6 +316,7 @@ class VideoLibrarySource(
             VideoSourceType.NONTONANIMEID -> cat.nontonAnimeIdList
             VideoSourceType.ANIMEKU -> cat.animekuList
             VideoSourceType.LK21 -> cat.lk21List
+            VideoSourceType.KLIKXXI -> cat.klikxxiList
                         VideoSourceType.REELSHORT -> cat.reelShortList
                         VideoSourceType.ANICHIN_CO -> cat.anichinCoList
                         VideoSourceType.ANIMEXIN -> cat.animeXinList
@@ -488,6 +498,8 @@ class VideoLibrarySource(
                         extended.verifiedExtra.fetchWebDracinDetail(series.id) ?: error("Detail WebDracin tidak ditemukan")
                     VideoSourceType.DRAMASHORT ->
                         extended.verifiedExtra.buildDramaShortDetail(series)
+                    VideoSourceType.DRACINEMA ->
+                        extended.verifiedExtra.buildDraCinemaDetail(series)
                     VideoSourceType.ANOBOY,
                     VideoSourceType.KURAMANIME,
                     VideoSourceType.KURONIME,
@@ -495,7 +507,8 @@ class VideoLibrarySource(
                     VideoSourceType.NIMEGAMI,
                     VideoSourceType.NONTONANIMEID,
                     VideoSourceType.ANIMEKU,
-                    VideoSourceType.LK21 ->
+                    VideoSourceType.LK21,
+                    VideoSourceType.KLIKXXI ->
                         idAnimeExtra.fetchDetail(series) ?: error("Detail ${series.source.label} tidak ditemukan")
                     VideoSourceType.REELSHORT ->
                         extended.verifiedExtra.fetchReelShortDetail(series.id) ?: error("Detail ReelShort tidak ditemukan")
@@ -574,6 +587,9 @@ class VideoLibrarySource(
                             error("Stream DramaShort tidak ditemukan")
                         }
                     }
+                    VideoSourceType.DRACINEMA -> {
+                        extended.verifiedExtra.buildDraCinemaStreams(episodeId)
+                    }
                     VideoSourceType.ANOBOY,
                     VideoSourceType.KURAMANIME,
                     VideoSourceType.KURONIME,
@@ -581,16 +597,14 @@ class VideoLibrarySource(
                     VideoSourceType.NIMEGAMI,
                     VideoSourceType.NONTONANIMEID,
                     VideoSourceType.ANIMEKU,
-                    VideoSourceType.LK21 -> {
-                        idAnimeExtra.fetchStreams(episodeId, source).ifEmpty {
-                            error("Stream ${source.label} tidak ditemukan")
-                        }
-                    }
                     VideoSourceType.DRAMASHORT -> {
                         extended.verifiedExtra.fetchDramaShortStreams(episodeId).ifEmpty {
                             error("Stream DramaShort tidak ditemukan")
                         }
                     }
+                    VideoSourceType.DRACINEMA -> {
+                        extended.verifiedExtra.buildDraCinemaStreams(episodeId)
+                    }
                     VideoSourceType.ANOBOY,
                     VideoSourceType.KURAMANIME,
                     VideoSourceType.KURONIME,
@@ -598,7 +612,8 @@ class VideoLibrarySource(
                     VideoSourceType.NIMEGAMI,
                     VideoSourceType.NONTONANIMEID,
                     VideoSourceType.ANIMEKU,
-                    VideoSourceType.LK21 -> {
+                    VideoSourceType.LK21,
+                    VideoSourceType.KLIKXXI -> {
                         idAnimeExtra.fetchStreams(episodeId, source).ifEmpty {
                             error("Stream ${source.label} tidak ditemukan")
                         }
@@ -629,6 +644,13 @@ class VideoLibrarySource(
     suspend fun resolvePlayableStream(server: VideoStreamServer): Result<ResolvedPlayableStream> =
         withContext(Dispatchers.IO) {
             runCatching {
+                if (server.source == VideoSourceType.KLIKXXI || server.source == VideoSourceType.DRACINEMA) {
+                    return@runCatching ResolvedPlayableStream(
+                        playUrl = server.url,
+                        isDirectMedia = false,
+                        embedUrl = server.url
+                    )
+                }
                 if (server.source in setOf(
                         VideoSourceType.ANIMEINDO,
                         VideoSourceType.ANIMASU,

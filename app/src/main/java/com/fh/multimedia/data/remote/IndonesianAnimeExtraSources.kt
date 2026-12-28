@@ -60,6 +60,10 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         VideoSourceType.LK21 to SiteConfig(
             VideoSourceType.LK21, "https://tv14.lk21official.cc", "/?s=", "lk21",
             extraPaths = listOf("/populer", "/rating", "/latest", "/genre/action", "/genre/horror", "/genre/comedy", "/genre/romance", "/genre/sci-fi", "/genre/anime")
+        ),
+        VideoSourceType.KLIKXXI to SiteConfig(
+            VideoSourceType.KLIKXXI, "https://klikxxi.stream", "/?s=", "klikxxi",
+            extraPaths = listOf("/page/2/", "/page/3/", "/genre/action/", "/genre/horror/", "/genre/comedy/", "/genre/romance/")
         )
     )
 
@@ -93,6 +97,37 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         }
         out.values.toList()
     }
+
+    /**
+     * Fetches live genre pages (`/genre/<slug>/` + page 2-3) from any HTML source
+     * supported by [sites] so tapping a genre chip loads full remote catalogs on demand.
+     */
+    suspend fun fetchGenre(source: VideoSourceType, genreLabel: String, maxPages: Int = 3): List<VideoSeries> =
+        withContext(Dispatchers.IO) {
+            val cfg = sites[source] ?: return@withContext emptyList()
+            val slug = when (genreLabel.lowercase().trim()) {
+                "komedi" -> "comedy"
+                "romantis" -> "romance"
+                "kriminal" -> "crime"
+                "misteri" -> "mystery"
+                "sci-fi" -> "sci-fi"
+                "drakor" -> "drama"
+                else -> genreLabel.lowercase().trim().replace(" ", "-")
+            }
+            val out = LinkedHashMap<String, VideoSeries>()
+            for (page in 1..maxPages) {
+                val url = if (page == 1) {
+                    "${cfg.baseUrl}/genre/$slug/"
+                } else {
+                    "${cfg.baseUrl}/genre/$slug/page/$page/"
+                }
+                val html = fetchHtml(url, "${cfg.baseUrl}/") ?: continue
+                for (item in parseCatalog(html, cfg, Int.MAX_VALUE)) {
+                    out.putIfAbsent(item.id, item)
+                }
+            }
+            out.values.toList()
+        }
 
     suspend fun search(source: VideoSourceType, query: String, limit: Int = 20): List<VideoSeries> = withContext(Dispatchers.IO) {
         val cfg = sites[source] ?: return@withContext emptyList()
@@ -135,27 +170,38 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         val doc = Jsoup.parse(html, cfg.baseUrl)
         val out = LinkedHashMap<String, VideoSeries>()
         val anchors = doc.select(
-            "article a[href], .bsx a[href], .product__item a[href], .anime__item a[href], .listupd a[href], .jdlz a[href], .thumb a[href], .amv a[href]"
+            "article a[href], .bsx a[href], .product__item a[href], .anime__item a[href], .listupd a[href], .jdlz a[href], .thumb a[href], .amv a[href], .content-thumbnail a[href], .gmr-slider-content-thumbnail a[href], a[itemprop='url']"
         )
         for (a in anchors) {
             if (out.size >= limit) break
             val href = resolveUrl(cfg.baseUrl, a.attr("href"))
             if (!href.startsWith("http") || href == "${cfg.baseUrl}/" || href.contains("#")) continue
+            val lowerHref = href.lowercase()
+            if (listOf("/genre/", "/country/", "/year/", "/tag/", "/cast/", "/director/", "/network/", "/quality/", "/category/", "/page/").any { lowerHref.contains(it) }) continue
             val img = a.selectFirst("img") ?: a.parent()?.selectFirst("img")
+                ?: a.closest("article, .gmr-box-content, .item")?.selectFirst("img")
             val title = sequenceOf(
                 a.attr("title"),
                 a.selectFirst(".tt, .title, h2, h3, h4, .entry-title")?.text().orEmpty(),
                 img?.attr("alt").orEmpty(),
                 a.text()
-            ).map { it.replace(Regex("\\s+"), " ").trim() }
-                .firstOrNull { it.length >= 3 && !it.equals("home", true) && !it.equals("next", true) }
-                ?: continue
+            ).map {
+                it.replace(Regex("(?i)^permalink ke:\\s*"), "")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+            }.firstOrNull {
+                it.length >= 3 &&
+                    !it.equals("home", true) &&
+                    !it.equals("next", true) &&
+                    !it.startsWith("Trailer untuk ", ignoreCase = true)
+            } ?: continue
             val poster = img?.let {
                 listOf("data-src", "data-lazy-src", "data-litespeed-src", "src")
                     .firstNotNullOfOrNull { attr ->
                         resolveUrl(cfg.baseUrl, it.attr(attr)).takeIf { u -> u.startsWith("http") && !u.contains("data:image") }
                     }
             }.orEmpty()
+            if (poster.isBlank()) continue
             val badge = a.selectFirst(".epx, .ep, .typez, .bt, .status, .badge")?.text()?.trim().orEmpty()
             val id = "${cfg.idPrefix}:$href"
             out.putIfAbsent(
@@ -204,23 +250,27 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         val servers = mutableListOf<VideoStreamServer>()
         val seen = HashSet<String>()
 
-        // 1. Direct m3u8 / mp4 URLs in page HTML or scripts
-        Regex("""https?://[^"'\s<>\\]+(?:\.m3u8|\.mp4)[^"'\s<>\\]*""", RegexOption.IGNORE_CASE)
-            .findAll(html)
-            .forEach { m ->
-                val url = m.value.replace("\\/", "/")
-                if (seen.add(url)) {
-                    servers.add(
-                        VideoStreamServer(
-                            name = "${source.label} (Direct)",
-                            quality = "HD",
-                            url = url,
-                            serverId = "${source.name}:direct:${servers.size}",
-                            source = source
+        // 1. Direct m3u8 / mp4 URLs in page HTML or scripts (skip ad/promo/CTA media)
+        val adMediaKeywords = listOf("banner", "iklan", "ads", "bandar", "klikhoki", "cta-remake", "800x450", "wp-content/uploads")
+        if (source != VideoSourceType.KLIKXXI) {
+            Regex("""https?://[^"'\s<>\\]+(?:\.m3u8|\.mp4)[^"'\s<>\\]*""", RegexOption.IGNORE_CASE)
+                .findAll(html)
+                .forEach { m ->
+                    val url = m.value.replace("\\/", "/")
+                    val lower = url.lowercase()
+                    if (!AdBlocker.isAdRequest(url) && adMediaKeywords.none { lower.contains(it) } && seen.add(url)) {
+                        servers.add(
+                            VideoStreamServer(
+                                name = "${source.label} (Direct)",
+                                quality = "HD",
+                                url = url,
+                                serverId = "${source.name}:direct:${servers.size}",
+                                source = source
+                            )
                         )
-                    )
+                    }
                 }
-            }
+        }
 
         // 2. Embedded player iframes
         doc.select("#pembed iframe, #embed_holder iframe, .video-content iframe, .player-embed iframe, iframe")
@@ -231,7 +281,8 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
                             u.startsWith("http") &&
                                 !u.contains("googletagmanager", true) &&
                                 !u.contains("facebook.com", true) &&
-                                !u.contains("disqus", true)
+                                !u.contains("disqus", true) &&
+                                !AdBlocker.isAdRequest(u)
                         }
                     } ?: return@forEach
                 if (seen.add(src)) {

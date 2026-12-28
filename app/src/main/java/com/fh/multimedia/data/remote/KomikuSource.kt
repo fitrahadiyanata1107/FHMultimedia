@@ -112,15 +112,15 @@ class KomikuSource(
                     else -> "ja"
                 }
 
-                val chapters = doc.select("#Daftar_Chapter tbody tr, #daftarChapter tr")
+                val parsedRows = doc.select("#Daftar_Chapter tbody tr, #daftarChapter tr, table.daftar_chapter tr, .daftarChapter tr")
                     .mapNotNull { row ->
-                        val linkEl = row.selectFirst("td.judulseries a, a") ?: return@mapNotNull null
+                        val linkEl = row.selectFirst("td.judulseries a, a[href]") ?: return@mapNotNull null
                         val href = linkEl.attr("href").trim()
-                        if (href.isBlank()) return@mapNotNull null
+                        if (href.isBlank() || href == "#") return@mapNotNull null
                         val chSlug = extractChapterSlug(href)
-                        val chTitle = linkEl.text().trim()
+                        val chTitle = linkEl.text().trim().ifBlank { "Chapter $chSlug" }
                         val chNum = extractChapterNumber(chTitle, chSlug)
-                        val date = row.selectFirst("td.tanggalseries")?.text()?.trim().orEmpty()
+                        val date = row.selectFirst("td.tanggalseries, .date")?.text()?.trim().orEmpty()
                         Chapter(
                             id = "$PREFIX_CHAPTER$chSlug",
                             mangaId = comicId,
@@ -133,6 +133,31 @@ class KomikuSource(
                         )
                     }
                     .distinctBy { it.id }
+
+                val chapters = if (parsedRows.isNotEmpty()) {
+                    parsedRows
+                } else {
+                    doc.select("a[href*='-chapter-'], a[href*='/chapter/'], a[href*='/ch/'], td.judulseries a[href]")
+                        .mapNotNull { linkEl ->
+                            val href = linkEl.attr("href").trim()
+                            if (href.isBlank() || href == "#") return@mapNotNull null
+                            val chSlug = extractChapterSlug(href)
+                            if (chSlug.isBlank()) return@mapNotNull null
+                            val chTitle = linkEl.text().replace(Regex("\\s+"), " ").trim().ifBlank { "Chapter $chSlug" }
+                            val chNum = extractChapterNumber(chTitle, chSlug)
+                            Chapter(
+                                id = "$PREFIX_CHAPTER$chSlug",
+                                mangaId = comicId,
+                                chapter = chNum,
+                                title = chTitle,
+                                pageCount = 0,
+                                translatedLanguage = "id",
+                                publishAt = "",
+                                scanlationGroup = "Komiku"
+                            )
+                        }
+                        .distinctBy { it.id }
+                }
 
                 val comic = Comic(
                     id = comicId,
@@ -163,15 +188,27 @@ class KomikuSource(
             runCatching {
                 val slug = toChapterSlug(chapterId)
                 val doc = fetchDoc("$WEB_BASE/$slug/")
-                val urls = doc.select("#Baca_Komik img")
+                val primaryImgs = doc.select("#Baca_Komik img, .baca-komik img, #readerarea img, .main-reading-area img, .chapter-content img, .reading-content img")
+                val candidateImgs = if (primaryImgs.isNotEmpty()) primaryImgs else doc.select("img")
+                val urls = candidateImgs
                     .mapNotNull { img ->
-                        val src = img.attr("data-src").ifBlank { img.attr("src") }.trim()
-                        if (src.isBlank() || src.contains("opening.webp", ignoreCase = true)) {
+                        val src = listOf("data-src", "data-lazy-src", "data-original", "src")
+                            .map { img.attr(it).trim() }
+                            .firstOrNull { it.isNotBlank() && !it.startsWith("data:image") }
+                            .orEmpty()
+                        if (src.isBlank() ||
+                            src.contains("opening.webp", ignoreCase = true) ||
+                            src.contains("logo", ignoreCase = true) ||
+                            src.contains("avatar", ignoreCase = true) ||
+                            src.contains("icon", ignoreCase = true)
+                        ) {
                             null
                         } else if (src.startsWith("//")) {
                             "https:$src"
-                        } else {
+                        } else if (src.startsWith("http")) {
                             src
+                        } else {
+                            null
                         }
                     }
                     .distinct()

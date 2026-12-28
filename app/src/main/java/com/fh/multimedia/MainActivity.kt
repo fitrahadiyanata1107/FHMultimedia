@@ -72,6 +72,8 @@ import com.fh.multimedia.ui.screens.LibraryScreen
 import com.fh.multimedia.ui.screens.LocalAiStudioDialog
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Public
+import com.fh.multimedia.ui.screens.BrowserScreen
 import com.fh.multimedia.ui.screens.IptvScreen
 import com.fh.multimedia.ui.screens.MusicScreen
 import com.fh.multimedia.ui.screens.NovelLibraryScreen
@@ -174,6 +176,7 @@ private object Routes {
     const val VIDEO = "video"
     const val MUSIC = "music"
     const val IPTV = "iptv"
+    const val BROWSER = "browser"
     const val LIBRARY = "library"
     const val DETAIL = "detail/{mangaId}"
     const val READER = "reader/{mangaId}/{chapterId}/{page}"
@@ -229,7 +232,7 @@ private fun FhMultimediaRoot(
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         val topLevelRoutes = remember {
-            listOf(Routes.HOME, Routes.SEARCH, Routes.COMIC, Routes.NOVEL, Routes.VIDEO, Routes.MUSIC, Routes.IPTV, Routes.LIBRARY)
+            listOf(Routes.HOME, Routes.SEARCH, Routes.COMIC, Routes.NOVEL, Routes.VIDEO, Routes.MUSIC, Routes.IPTV, Routes.BROWSER, Routes.LIBRARY)
         }
         val isTopLevel = !isInPipMode && currentRoute in topLevelRoutes
 
@@ -262,52 +265,74 @@ private fun FhMultimediaRoot(
             },
             bottomBar = {
                 if (isTopLevel) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    val lilevyNavColors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                        selectedIconColor = androidx.compose.ui.graphics.Color.White,
+                        selectedTextColor = androidx.compose.ui.graphics.Color.White,
+                        indicatorColor = androidx.compose.ui.graphics.Color(0xFFE50914),
+                        unselectedIconColor = androidx.compose.ui.graphics.Color(0xFF9CA3AF),
+                        unselectedTextColor = androidx.compose.ui.graphics.Color(0xFF9CA3AF)
+                    )
+                    NavigationBar(containerColor = androidx.compose.ui.graphics.Color(0xFF0B0B0F)) {
                         NavigationBarItem(
                             selected = currentRoute == Routes.HOME,
                             onClick = { navigateTab(Routes.HOME) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.Default.Explore, contentDescription = stringResource(R.string.title_discover)) },
-                            label = { Text(stringResource(R.string.title_discover), fontSize = 10.sp, maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(R.string.title_discover), fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentRoute == Routes.SEARCH,
                             onClick = { navigateTab(Routes.SEARCH) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.title_search)) },
-                            label = { Text(stringResource(R.string.title_search), fontSize = 10.sp, maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(R.string.title_search), fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentRoute == Routes.COMIC,
                             onClick = { navigateTab(Routes.COMIC) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.AutoMirrored.Filled.LibraryBooks, contentDescription = stringResource(R.string.title_comics)) },
-                            label = { Text(stringResource(R.string.title_comics), fontSize = 10.sp, maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(R.string.title_comics), fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentRoute == Routes.NOVEL,
                             onClick = { navigateTab(Routes.NOVEL) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.title_novels)) },
-                            label = { Text(stringResource(R.string.title_novels), fontSize = 10.sp, maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(R.string.title_novels), fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentRoute == Routes.VIDEO,
                             onClick = { navigateTab(Routes.VIDEO) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.Default.PlayCircleOutline, contentDescription = stringResource(R.string.title_movies)) },
-                            label = { Text(stringResource(R.string.title_movies), fontSize = 10.sp, maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(R.string.title_movies), fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentRoute == Routes.MUSIC,
                             onClick = { navigateTab(Routes.MUSIC) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.Default.MusicNote, contentDescription = "Music") },
-                            label = { Text("Music", fontSize = 9.sp, maxLines = 1, softWrap = false) }
+                            label = { Text("Music", fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentRoute == Routes.IPTV,
                             onClick = { navigateTab(Routes.IPTV) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.Default.LiveTv, contentDescription = "IPTV") },
                             label = { Text("IPTV", fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
+                            selected = currentRoute == Routes.BROWSER,
+                            onClick = { navigateTab(Routes.BROWSER) },
+                            colors = lilevyNavColors,
+                            icon = { Icon(Icons.Default.Public, contentDescription = "Browser") },
+                            label = { Text("Browser", fontSize = 8.sp, maxLines = 1, softWrap = false) }
+                        )
+                        NavigationBarItem(
                             selected = currentRoute == Routes.LIBRARY,
                             onClick = { navigateTab(Routes.LIBRARY) },
+                            colors = lilevyNavColors,
                             icon = { Icon(Icons.Default.Bookmarks, contentDescription = stringResource(R.string.title_library)) },
                             label = { Text(stringResource(R.string.title_library), fontSize = 8.sp, maxLines = 1, softWrap = false) }
                         )
@@ -405,6 +430,9 @@ private fun FhMultimediaRoot(
 
                 composable(Routes.IPTV) {
                     IptvScreen()
+                }
+                composable(Routes.BROWSER) {
+                    BrowserScreen()
                 }
 
                 composable(Routes.LIBRARY) {

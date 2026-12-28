@@ -55,6 +55,7 @@ data class VideoLibraryUiState(
     val dramaBoxList: List<VideoSeries> = emptyList(),
     val webDracinList: List<VideoSeries> = emptyList(),
     val dramaShortList: List<VideoSeries> = emptyList(),
+    val draCinemaList: List<VideoSeries> = emptyList(),
     val anoboyList: List<VideoSeries> = emptyList(),
     val kuramanimeList: List<VideoSeries> = emptyList(),
     val kuronimeList: List<VideoSeries> = emptyList(),
@@ -63,6 +64,7 @@ data class VideoLibraryUiState(
     val nontonAnimeIdList: List<VideoSeries> = emptyList(),
     val animekuList: List<VideoSeries> = emptyList(),
     val lk21List: List<VideoSeries> = emptyList(),
+    val klikxxiList: List<VideoSeries> = emptyList(),
     val reelShortList: List<VideoSeries> = emptyList(),
     val anichinCoList: List<VideoSeries> = emptyList(),
     val animeXinList: List<VideoSeries> = emptyList(),
@@ -105,7 +107,7 @@ data class VideoLibraryUiState(
     val streamError: String? = null,
 
     // CC / Subtitle & YouTube-Style AI Auto-Translate State
-    val ccEnabled: Boolean = true,
+    val ccEnabled: Boolean = false,
     val ccTargetLang: String = "id", // "orig", "id", "en", "ms", "ja", "ko", "zh-CN"
     val aiAutoTranslateEnabled: Boolean = false,
     val isDiscoveringAiSub: Boolean = false,
@@ -230,6 +232,7 @@ class VideoViewModel(
                         dramaBoxList = cat.dramaBoxList,
                         webDracinList = cat.webDracinList,
                         dramaShortList = cat.dramaShortList,
+                        draCinemaList = cat.draCinemaList,
                         anoboyList = cat.anoboyList,
                         kuramanimeList = cat.kuramanimeList,
                         kuronimeList = cat.kuronimeList,
@@ -238,6 +241,7 @@ class VideoViewModel(
                         nontonAnimeIdList = cat.nontonAnimeIdList,
                         animekuList = cat.animekuList,
                         lk21List = cat.lk21List,
+                        klikxxiList = cat.klikxxiList,
                         reelShortList = cat.reelShortList,
                         anichinCoList = cat.anichinCoList,
                         animeXinList = cat.animeXinList,

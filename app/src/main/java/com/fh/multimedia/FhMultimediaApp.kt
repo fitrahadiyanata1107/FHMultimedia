@@ -318,6 +318,26 @@ class FhMultimediaApp : Application() {
             host.contains("reelshort") || host.contains("crazymaplestudios") ->
                 builder.header("User-Agent", desktopUa)
                     .header("Referer", "https://www.reelshort.com/")
+            host.contains("otakudesu") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://otakudesu.show/")
+            host.contains("samehadaku") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://samehadaku.casa/")
+            host.contains("shinigami") ->
+                builder.header("User-Agent", desktopUa)
+                    .header("Origin", "https://s2.shinigami.mx")
+                    .header("Referer", "https://s2.shinigami.mx/")
+            host.contains("dailymotion") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://www.dailymotion.com/")
+            host.contains("novelringan") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://novelringan.com/")
+            host.contains("nontondrama") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://tv1.nontondrama.vip/")
+            host.contains("lk21official") || host.contains("gudangvape") || host.contains("assetsy.de") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://tv14.lk21official.cc/")
+            host.contains("videonode") ->
+                builder.header("User-Agent", desktopUa)
+                    .header("Origin", "https://videonode.de")
+                    .header("Referer", "https://videonode.de/")
                     .header("Origin", "https://www.reelshort.com")
             host.contains("anichin.moe") ->
                 builder.header("User-Agent", desktopUa).header("Referer", "https://anichin.moe/")

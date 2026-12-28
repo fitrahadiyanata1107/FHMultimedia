@@ -222,6 +222,28 @@ fun HomeScreen(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        if (!isUnifiedDiscover) {
+            item {
+                val comicScheduleItems = remember(homeState.latestComics, homeState.popularComics) {
+                    (homeState.latestComics + homeState.popularComics)
+                        .distinctBy { it.id }
+                        .map { c ->
+                            com.fh.multimedia.ui.components.ScheduleCardItem(
+                                id = c.id,
+                                title = c.title,
+                                badge = c.status,
+                                subtitle = c.source?.label ?: "Komik",
+                                posterUrl = c.coverImageUrl,
+                                onClick = { onComicClick(c.id) }
+                            )
+                        }
+                }
+                com.fh.multimedia.ui.components.WeeklyScheduleBar(
+                    title = "Jadwal Update Komik",
+                    items = comicScheduleItems
+                )
+            }
+        }
         // Hero Banner hanya di tab Komik, bukan di Discover
         if (!isUnifiedDiscover) {
             item {

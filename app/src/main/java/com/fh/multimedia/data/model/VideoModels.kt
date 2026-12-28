@@ -12,6 +12,7 @@ enum class VideoSourceType(val label: String) {
     WEBDRACIN("WebDracin ID"),
     REELSHORT("ReelShort ID"),
     DRAMASHORT("DramaShort ID"),
+    DRACINEMA("DraCinema ID"),
     ANICHIN_CO("Anichin Donghua"),
     ANIMEXIN("AnimeXin Donghua"),
     ANOBOY("AnoBoy ID"),
@@ -22,6 +23,7 @@ enum class VideoSourceType(val label: String) {
     NONTONANIMEID("NontonAnimeID"),
     ANIMEKU("AnimeKu ID"),
     LK21("LK21 Movies ID"),
+    KLIKXXI("KLIKXXI Movies ID"),
     MOVIES_HD("Movies & Series HD"),
     ANIWAYS("Aniways Anime")
 }

@@ -176,6 +176,10 @@ fun LibraryScreen(
             }
         }
 
+        com.fh.multimedia.ui.components.OfflineStorageCard(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+
         when (selectedTab) {
             0 -> {
                 val comicItems = if (libCategory in listOf(0, 1)) history.filter {

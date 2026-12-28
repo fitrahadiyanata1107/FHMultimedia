@@ -940,4 +940,77 @@ class NewVerifiedVideoSources(
         }
         servers
     }.getOrDefault(emptyList())
+
+    // ─── DraCinema ID (https://www.dracinema.com) ──────────────────────────
+    private val DRACINEMA_BASE = "https://www.dracinema.com"
+
+    suspend fun fetchDraCinemaCollections(): List<VideoSeries> {
+        val raw = fetchText("$DRACINEMA_BASE/collections", "$DRACINEMA_BASE/") ?: return emptyList()
+        return parseDraCinemaCollectionsHtml(raw)
+    }
+
+    internal fun parseDraCinemaCollectionsHtml(html: String): List<VideoSeries> = runCatching {
+        val doc = Jsoup.parse(html, DRACINEMA_BASE)
+        val out = LinkedHashMap<String, VideoSeries>()
+        doc.select("a[href*='/movie/']").forEach { a ->
+            val href = a.attr("href").trim()
+            val slug = Regex("""/movie/([a-zA-Z0-9_\-]+)""").find(href)?.groupValues?.getOrNull(1) ?: return@forEach
+            val img = a.selectFirst("img")
+            val poster = img?.let {
+                listOf("src", "data-src", "data-lazy-src")
+                    .firstNotNullOfOrNull { attr ->
+                        val v = it.attr(attr).trim()
+                        if (v.startsWith("http")) v else null
+                    }
+            }.orEmpty()
+            val title = sequenceOf(
+                a.attr("title"),
+                img?.attr("alt").orEmpty(),
+                a.selectFirst("h2, h3, h4, p, span")?.text().orEmpty(),
+                slug.substringBeforeLast("-").replace("-", " ")
+            ).map { it.replace(Regex("\\s+"), " ").trim() }
+                .firstOrNull { it.length >= 3 }
+                ?: return@forEach
+            val id = "dracinema:$slug"
+            out.putIfAbsent(
+                id,
+                VideoSeries(
+                    id = id,
+                    source = VideoSourceType.DRACINEMA,
+                    title = title,
+                    posterUrl = poster,
+                    status = "Short Drama",
+                    episodeBadge = "Full"
+                )
+            )
+        }
+        out.values.toList()
+    }.getOrDefault(emptyList())
+
+    fun buildDraCinemaDetail(series: VideoSeries): VideoSeriesDetail {
+        val slug = series.id.removePrefix("dracinema:")
+        val ep = VideoEpisode(
+            id = "dracinema:$slug",
+            title = "Tonton Sekarang (${series.title})",
+            episodeNumber = "1"
+        )
+        return VideoSeriesDetail(
+            series = series,
+            synopsis = "Short drama dari DraCinema.com",
+            episodes = listOf(ep)
+        )
+    }
+
+    fun buildDraCinemaStreams(episodeId: String): List<VideoStreamServer> {
+        val slug = episodeId.removePrefix("dracinema:")
+        return listOf(
+            VideoStreamServer(
+                name = "DraCinema Player",
+                quality = "Auto",
+                url = "$DRACINEMA_BASE/play/$slug",
+                serverId = "dracinema:$slug",
+                source = VideoSourceType.DRACINEMA
+            )
+        )
+    }
 }

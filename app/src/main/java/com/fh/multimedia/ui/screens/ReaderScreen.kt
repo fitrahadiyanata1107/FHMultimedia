@@ -1761,8 +1761,23 @@ private fun ComicPageItem(
             },
         contentAlignment = Alignment.Center
     ) {
+        val pageCtx = androidx.compose.ui.platform.LocalContext.current
+        val pageRequest = remember(imageUrl, pageCtx) {
+            val origin = runCatching {
+                val u = android.net.Uri.parse(imageUrl)
+                if (!u.scheme.isNullOrBlank() && !u.host.isNullOrBlank()) "${u.scheme}://${u.host}/" else null
+            }.getOrNull()
+            coil.request.ImageRequest.Builder(pageCtx)
+                .data(imageUrl)
+                .apply {
+                    if (origin != null) addHeader("Referer", origin)
+                    addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+                }
+                .crossfade(true)
+                .build()
+        }
         SubcomposeAsyncImage(
-            model = imageUrl,
+            model = pageRequest,
             contentDescription = "Page ${pageIndex + 1}",
             contentScale = if (fillWidth) ContentScale.FillWidth else ContentScale.Fit,
             modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.fillMaxSize()

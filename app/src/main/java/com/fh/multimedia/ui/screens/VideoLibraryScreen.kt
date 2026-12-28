@@ -44,6 +44,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -193,11 +195,15 @@ fun VideoLibraryScreen(
     val bookmarkedKeys = remember(state.watchlist) {
         state.watchlist.map { "${it.series.source}_${it.series.id}" }.toSet()
     }
+    val watchedEntries = remember(state.watchHistory) {
+        state.watchHistory.associateBy { "${it.series.source}_${it.series.id}" }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.ensureLoaded()
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalWatchedVideoMap provides watchedEntries) {
     Column(modifier = modifier.fillMaxSize()) {
         // Search Bar + Manual Refresh Terbaru
         Row(
@@ -348,10 +354,11 @@ fun VideoLibraryScreen(
                 )
                 "SHORT_DRAMA" -> series.source in setOf(
                     VideoSourceType.DRAMABOX, VideoSourceType.WEBDRACIN,
-                    VideoSourceType.REELSHORT, VideoSourceType.DRAMASHORT
+                    VideoSourceType.REELSHORT, VideoSourceType.DRAMASHORT,
+                    VideoSourceType.DRACINEMA
                 )
                 "DRAMA_ASIA" -> series.source == VideoSourceType.LAYARASIA
-                "MOVIES" -> series.source in setOf(VideoSourceType.MOVIES_HD, VideoSourceType.LK21)
+                "MOVIES" -> series.source in setOf(VideoSourceType.MOVIES_HD, VideoSourceType.LK21, VideoSourceType.KLIKXXI)
                 else -> true
             }
             playable && catOk
@@ -464,6 +471,26 @@ fun VideoLibraryScreen(
                     contentPadding = PaddingValues(vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
+                    item {
+                        val videoScheduleItems = remember(state.latestUploads, state.popularAnime) {
+                            (state.latestUploads + state.popularAnime)
+                                .distinctBy { "${it.source}_${it.id}" }
+                                .map { s ->
+                                    com.fh.multimedia.ui.components.ScheduleCardItem(
+                                        id = "${s.source}_${s.id}",
+                                        title = s.title,
+                                        badge = s.episodeBadge.ifBlank { s.status },
+                                        subtitle = s.source.label,
+                                        posterUrl = s.posterUrl,
+                                        onClick = { viewModel.openSeries(s) }
+                                    )
+                                }
+                        }
+                        com.fh.multimedia.ui.components.WeeklyScheduleBar(
+                            title = "Jadwal Update Video",
+                            items = videoScheduleItems
+                        )
+                    }
                     // 1. Lanjut Nonton (Riwayat Progress) — difilter sesuai chip kategori yang dipilih
                     val visibleHistory = state.watchHistory.filter { visibleFilter(it.series) }
                     if (visibleHistory.isNotEmpty()) {
@@ -653,6 +680,20 @@ fun VideoLibraryScreen(
                             )
                         }
                     }
+                    // 5b2b. DraCinema ID (https://www.dracinema.com/collections)
+                    val visibleDraCinema = state.draCinemaList.filter(visibleFilter)
+                    if ((filter == null || filter == VideoSourceType.DRACINEMA) && visibleDraCinema.isNotEmpty()) {
+                        item {
+                            VideoSectionCarousel(
+                                title = "DraCinema ID",
+                                subtitle = "Koleksi short drama dari DraCinema.com",
+                                items = visibleDraCinema,
+                                bookmarkedKeys = bookmarkedKeys,
+                                onToggleBookmark = { viewModel.toggleWatchlist(it) },
+                                onItemClick = { viewModel.openSeries(it) }
+                            )
+                        }
+                    }
                     // 5b3. 5 Indonesian Anime Sources (AnoBoy, Kuramanime, Kuronime, Oploverz, Nimegami)
                     listOf(
                         Triple(VideoSourceType.ANOBOY, "AnoBoy ID", state.anoboyList),
@@ -662,14 +703,15 @@ fun VideoLibraryScreen(
                         Triple(VideoSourceType.NIMEGAMI, "Nimegami ID", state.nimegamiList),
                         Triple(VideoSourceType.NONTONANIMEID, "NontonAnimeID", state.nontonAnimeIdList),
                         Triple(VideoSourceType.ANIMEKU, "AnimeKu ID", state.animekuList),
-                        Triple(VideoSourceType.LK21, "LK21 Movies ID", state.lk21List)
+                        Triple(VideoSourceType.LK21, "LK21 Movies ID", state.lk21List),
+                        Triple(VideoSourceType.KLIKXXI, "KLIKXXI Movies ID", state.klikxxiList)
                     ).forEach { (srcType, srcTitle, srcItems) ->
                         val visibleItems = srcItems.filter(visibleFilter)
                         if ((filter == null || filter == srcType) && visibleItems.isNotEmpty()) {
                             item(key = "sec_${srcType.name}") {
                                 VideoSectionCarousel(
                                     title = srcTitle,
-                                    subtitle = if (srcType == VideoSourceType.LK21) {
+                                    subtitle = if (srcType == VideoSourceType.LK21 || srcType == VideoSourceType.KLIKXXI) {
                                         "Film & Series Sub Indo terbaru dari $srcTitle"
                                     } else {
                                         "Anime Sub Indo terbaru dari $srcTitle"
@@ -933,6 +975,7 @@ fun VideoLibraryScreen(
             onHideUnplayable = { sel?.let { viewModel.markSeriesUnplayableAndClose(it) } }
         )
     }
+    }
 }
 
 @Composable
@@ -1111,11 +1154,44 @@ private fun VideoSectionCarousel(
     }
     if (showAllDialog) {
         val tagFilters = listOf(
-            "Semua", "Action", "Anime", "Horror", "Komedi", "Sci-Fi", "Romance",
+            "Semua", "Action", "Adventure", "Horror", "Thriller", "Kriminal", "Misteri",
+            "Komedi", "Romantis", "Sci-Fi", "Anime", "Donghua", "Drakor",
+            "CEO", "Lahir Kembali", "Identitas", "Kultivasi", "Dewa", "Dokter", "Rahasia",
             "Cina", "India", "Jepang", "Korea", "Thailand", "Bluray", "2025", "2026", "Terpopuler"
         )
         var selectedTag by remember { mutableStateOf("Semua") }
-        val filteredItems = remember(items, selectedTag) {
+        val dialogCtx = LocalContext.current
+        val primarySource = remember(items) {
+            items.map { it.source }.distinct().singleOrNull()
+        }
+        val liveGenreClient = remember(dialogCtx) {
+            (dialogCtx.applicationContext as? FhMultimediaApp)?.okHttpClient
+                ?.let { com.fh.multimedia.data.remote.IndonesianAnimeExtraSources(it) }
+        }
+        var liveGenreItems by remember(selectedTag, primarySource) { mutableStateOf<List<VideoSeries>>(emptyList()) }
+        var isLoadingGenre by remember(selectedTag, primarySource) { mutableStateOf(false) }
+
+        LaunchedEffect(selectedTag, primarySource) {
+            val src = primarySource ?: return@LaunchedEffect
+            val fetcher = liveGenreClient ?: return@LaunchedEffect
+            if (selectedTag == "Semua" || selectedTag == "Terpopuler" || selectedTag == "2025" || selectedTag == "2026" || selectedTag == "Bluray") {
+                liveGenreItems = emptyList()
+                isLoadingGenre = false
+                return@LaunchedEffect
+            }
+            if (src in setOf(
+                    VideoSourceType.LK21, VideoSourceType.KLIKXXI, VideoSourceType.ANIMEKU,
+                    VideoSourceType.NONTONANIMEID, VideoSourceType.ANOBOY, VideoSourceType.KURAMANIME,
+                    VideoSourceType.KURONIME, VideoSourceType.OPLOVERZ, VideoSourceType.NIMEGAMI
+                )
+            ) {
+                isLoadingGenre = true
+                liveGenreItems = runCatching { fetcher.fetchGenre(src, selectedTag, maxPages = 3) }.getOrDefault(emptyList())
+                isLoadingGenre = false
+            }
+        }
+
+        val filteredItems = remember(items, selectedTag, liveGenreItems) {
             when (selectedTag) {
                 "Semua" -> items
                 "Terpopuler" -> items.sortedByDescending { it.score.toDoubleOrNull() ?: 0.0 }
@@ -1127,14 +1203,15 @@ private fun VideoSectionCarousel(
                         "cina" -> listOf("cina", "china", "chinese", "donghua")
                         "jepang" -> listOf("jepang", "japan", "japanese", "anime")
                         "korea" -> listOf("korea", "korean", "drakor", "kdrama")
-                        "romance" -> listOf("romance", "romantis", "love", "cinta")
+                        "romance", "romantis" -> listOf("romance", "romantis", "love", "cinta")
                         "sci-fi" -> listOf("sci-fi", "scifi", "science fiction")
                         else -> listOf(needle)
                     }
-                    items.filter { item ->
+                    val localMatches = items.filter { item ->
                         val hay = "${item.title} ${item.status} ${item.episodeBadge} ${item.id}".lowercase()
                         aliases.any { hay.contains(it) }
                     }
+                    (liveGenreItems + localMatches).distinctBy { "${it.source}_${it.id}" }
                 }
             }
         }
@@ -1201,6 +1278,8 @@ private fun VideoSectionCarousel(
     }
 }
 
+private val LocalWatchedVideoMap = androidx.compose.runtime.compositionLocalOf<Map<String, VideoWatchProgressEntry>> { emptyMap() }
+
 @Composable
 private fun VideoSeriesCard(
     item: VideoSeries,
@@ -1208,6 +1287,7 @@ private fun VideoSeriesCard(
     onToggleBookmark: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    val watchEntry = LocalWatchedVideoMap.current["${item.source}_${item.id}"]
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1265,6 +1345,57 @@ private fun VideoSeriesCard(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                     )
+                }
+                if (watchEntry != null) {
+                    val lastEpNum = Regex("""\d+""").find(watchEntry.lastEpisode.title)?.value?.toIntOrNull() ?: 0
+                    val latestEpNum = Regex("""\d+""").find(item.episodeBadge)?.value?.toIntOrNull() ?: 0
+                    val isFinished = watchEntry.durationMs > 0 && watchEntry.lastPositionMs >= (watchEntry.durationMs * 0.9).toLong()
+                    val reachedLast = latestEpNum > 0 && lastEpNum >= latestEpNum
+                    val hasNewEp = latestEpNum > 0 && lastEpNum > 0 && latestEpNum > lastEpNum && isFinished
+                    val isFullyCompleted = (reachedLast && isFinished) || (latestEpNum == 0 && isFinished)
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                    ) {
+                        when {
+                            isFullyCompleted -> {
+                                // Sudah ditonton sampai episode terakhir: lingkaran oranye + ceklis putih
+                                Surface(
+                                    color = Color(0xFFFF6D00),
+                                    shape = CircleShape
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "Selesai ditonton",
+                                        tint = Color.White,
+                                        modifier = Modifier
+                                            .padding(3.dp)
+                                            .size(14.dp)
+                                    )
+                                }
+                            }
+                            hasNewEp -> {
+                                // Terdapat episode baru: hanya ceklis oranye tanpa lingkaran
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Ada episode baru",
+                                    tint = Color(0xFFFF6D00),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            else -> {
+                                // Belum ditonton sampai full episode: hanya lingkaran oranye
+                                Surface(
+                                    color = Color.Transparent,
+                                    shape = CircleShape,
+                                    border = androidx.compose.foundation.BorderStroke(2.5.dp, Color(0xFFFF6D00)),
+                                    modifier = Modifier.size(18.dp)
+                                ) {}
+                            }
+                        }
+                    }
                 }
                 if (onToggleBookmark != null) {
                     Surface(
@@ -1671,6 +1802,7 @@ private fun VideoPlayerDialog(
         VideoSourceType.DRAMABOX,
         VideoSourceType.WEBDRACIN,
         VideoSourceType.DRAMASHORT,
+        VideoSourceType.DRACINEMA,
         VideoSourceType.REELSHORT
     )
     var resizeIdx by remember(isShortDrama, isFullscreen) {
@@ -1869,6 +2001,7 @@ private fun VideoPlayerDialog(
                 VideoSourceType.DRAMABOX -> "https://www.dramaboxdb.com/"
                 VideoSourceType.WEBDRACIN -> "https://webdracin.com/"
         VideoSourceType.DRAMASHORT -> "https://dramashort.web.id/"
+        VideoSourceType.DRACINEMA -> "https://www.dracinema.com/"
         VideoSourceType.ANOBOY -> "https://anoboy.art/"
         VideoSourceType.KURAMANIME -> "https://v21.kuramanime.bet/"
         VideoSourceType.KURONIME -> "https://kuronime.sbs/"
@@ -1877,6 +2010,7 @@ private fun VideoPlayerDialog(
         VideoSourceType.NONTONANIMEID -> "https://nontonanimeid.stream/"
         VideoSourceType.ANIMEKU -> "https://animeku.im/"
         VideoSourceType.LK21 -> "https://tv14.lk21official.cc/"
+        VideoSourceType.KLIKXXI -> "https://klikxxi.stream/"
                 VideoSourceType.REELSHORT -> "https://www.reelshort.com/"
                 VideoSourceType.ANICHIN_CO -> "https://anichin.com.co/"
                 VideoSourceType.ANIMEXIN -> "https://animexin.dev/"
@@ -2083,6 +2217,11 @@ private fun VideoPlayerDialog(
                         Modifier
                             .fillMaxSize()
                             .background(Color.Black)
+                    } else if (state.selectedSeries?.source == VideoSourceType.KLIKXXI) {
+                        Modifier
+                            .fillMaxWidth()
+                            .height(440.dp)
+                            .background(Color.Black)
                     } else {
                         Modifier
                             .fillMaxWidth()
@@ -2091,6 +2230,22 @@ private fun VideoPlayerDialog(
                     }
                         .pointerInput(Unit) {
                             detectTapGestures(onTap = { showControls = !showControls })
+                        }
+                        .pointerInput(ep.id) {
+                            var dragSum = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { dragSum = 0f },
+                                onVerticalDrag = { _, dragAmount -> dragSum += dragAmount },
+                                onDragEnd = {
+                                    if (dragSum < -110f) {
+                                        onNextEp()
+                                    } else if (dragSum > 110f) {
+                                        onPrevEp()
+                                    }
+                                    dragSum = 0f
+                                },
+                                onDragCancel = { dragSum = 0f }
+                            )
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -2241,6 +2396,7 @@ private fun VideoPlayerDialog(
                                     VideoSourceType.DRAMABOX -> "https://www.dramaboxdb.com/"
                                     VideoSourceType.WEBDRACIN -> "https://webdracin.com/"
         VideoSourceType.DRAMASHORT -> "https://dramashort.web.id/"
+        VideoSourceType.DRACINEMA -> "https://www.dracinema.com/"
         VideoSourceType.ANOBOY -> "https://anoboy.art/"
         VideoSourceType.KURAMANIME -> "https://v21.kuramanime.bet/"
         VideoSourceType.KURONIME -> "https://kuronime.sbs/"
@@ -2249,6 +2405,7 @@ private fun VideoPlayerDialog(
         VideoSourceType.NONTONANIMEID -> "https://nontonanimeid.stream/"
         VideoSourceType.ANIMEKU -> "https://animeku.im/"
         VideoSourceType.LK21 -> "https://tv14.lk21official.cc/"
+        VideoSourceType.KLIKXXI -> "https://klikxxi.stream/"
                                     VideoSourceType.REELSHORT -> "https://www.reelshort.com/"
                                     VideoSourceType.ANICHIN_CO -> "https://anichin.com.co/"
                                     VideoSourceType.ANIMEXIN -> "https://animexin.dev/"
@@ -2351,6 +2508,25 @@ private fun VideoPlayerDialog(
                                             override fun onPageFinished(view: WebView?, url: String?) {
                                                 view?.evaluateJavascript(AdBlocker.ANTI_POPUP_JS, null)
                                                 view?.evaluateJavascript(WEB_LIVE_CAPTION_CAPTURE_JS, null)
+                                                if (url?.contains("klikxxi", ignoreCase = true) == true) {
+                                                    val klikxxiCleanJs = """
+                                                        (function(){
+                                                          try {
+                                                            window.open = function(){ return null; };
+                                                            var s = document.createElement('style');
+                                                            s.innerHTML = 'header,footer,.site-header,.site-footer,.sidebar,#sidebar,.widget,.gmr-banner,.banner,.popup,.modal,[id*="popup"],[class*="popup"],[id*="banner"],[class*="banner"],[class*="bottom-nav"],[class*="floating"],a[href*="bandar"],a[href*="klikhoki"],a[href*="t.me"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}';
+                                                            document.head.appendChild(s);
+                                                            var player = document.querySelector('#muvipro_player_content_id, .gmr-embed-responsive, .player-embed, #pembed, iframe');
+                                                            if (player) { player.scrollIntoView({behavior:'instant',block:'center'}); }
+                                                            document.querySelectorAll('button,[class*="close"],[id*="close"]').forEach(function(el){
+                                                              var txt = (el.innerText||'').trim();
+                                                              if (txt === 'X' || txt === '×' || txt === 'Close' || txt === 'Tutup') { el.click(); }
+                                                            });
+                                                          } catch(e){}
+                                                        })();
+                                                    """.trimIndent()
+                                                    view?.evaluateJavascript(klikxxiCleanJs, null)
+                                                }
                                             }
 
                                             override fun onReceivedError(
@@ -2457,6 +2633,23 @@ private fun VideoPlayerDialog(
                     }
 
                     // Video Player Standard Toolbar Overlay (Lock + Display Mode + SeekBar + Play/Pause/±10s/Speed/CC/Mute/Fit)
+                    if (isFullscreen && showControls) {
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 12.dp)
+                        ) {
+                            Text(
+                                text = "Swipe ↑ Next Ep  •  Swipe ↓ Prev Ep",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                     if (useNativeExo && exoPlayer != null) {
                         androidx.compose.animation.AnimatedVisibility(
                             visible = showControls,
