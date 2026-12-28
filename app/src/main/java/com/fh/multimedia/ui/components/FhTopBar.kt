@@ -3,6 +3,7 @@ package com.fh.multimedia.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -90,65 +92,36 @@ fun FhMultimediaTopBar(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0B0B0F))
                         .border(
                             width = 1.dp,
-                            brush = Brush.linearGradient(listOf(CyanAccent, VioletPrimary, GoldBright)),
+                            brush = Brush.linearGradient(listOf(Color(0xFFE50914), Color(0xFFFF5A36))),
                             shape = RoundedCornerShape(10.dp)
                         )
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.ic_fh_brand_badge),
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
                         contentDescription = stringResource(R.string.desc_fh_logo),
                         modifier = Modifier.fillMaxSize()
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "FH ",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = CyanAccent,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Multimedia",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.LibraryBooks,
-                            contentDescription = null,
-                            tint = CyanAccent,
-                            modifier = Modifier.size(10.dp)
-                        )
-                        Text("Komik", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("•", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                            contentDescription = null,
-                            tint = VioletPrimary,
-                            modifier = Modifier.size(10.dp)
-                        )
-                        Text("Novel", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("•", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Icon(
-                            imageVector = Icons.Default.PlayCircle,
-                            contentDescription = null,
-                            tint = GoldBright,
-                            modifier = Modifier.size(10.dp)
-                        )
-                        Text("Movies", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "FH ",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color(0xFFE50914),
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "Multimedia",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         },

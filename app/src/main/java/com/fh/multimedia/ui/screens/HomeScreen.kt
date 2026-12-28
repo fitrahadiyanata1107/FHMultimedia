@@ -984,7 +984,7 @@ private fun HeroBanner(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_fh_brand_badge),
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
                     contentDescription = "FH Multimedia",
                     modifier = Modifier
                         .size(26.dp)
