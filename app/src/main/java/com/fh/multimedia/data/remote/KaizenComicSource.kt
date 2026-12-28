@@ -104,6 +104,7 @@ class KaizenComicSource(
                 val detailObj = getJson("$SEARCH_BASE/manga/id/$rawId")?.optJSONObject("result")
                 val cached = cache[comicId]
                 val title = detailObj?.optString("name").orEmpty()
+                    .ifBlank { detailObj?.optString("title").orEmpty() }
                     .ifBlank { detailObj?.optString("englishName").orEmpty() }
                     .ifBlank { cached?.title ?: "Kaizen Manga" }
                 val cover = fixThumb(
@@ -138,8 +139,14 @@ class KaizenComicSource(
                         )
                     }
                 } else {
-                    val subCount = chObj?.optInt("sub", 0) ?: 0
-                    val rawCount = chObj?.optInt("raw", 0) ?: 0
+                    val subCount = maxOf(
+                        chObj?.optInt("sub", 0) ?: 0,
+                        detailObj?.optInt("subCount", 0) ?: 0
+                    )
+                    val rawCount = maxOf(
+                        chObj?.optInt("raw", 0) ?: 0,
+                        detailObj?.optInt("rawCount", 0) ?: 0
+                    )
                     val total = if (subCount > 0) subCount else rawCount
                     val typeFallback = if (subCount > 0) "sub" else "raw"
                     val langFallback = if (subCount > 0) "en" else "ja"
