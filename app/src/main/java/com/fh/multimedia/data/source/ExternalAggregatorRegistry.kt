@@ -51,8 +51,10 @@ object ExternalAggregatorRegistry {
         ExternalSourceEntry("LK21 API (febriadj)", "https://github.com/febriadj/lk21-api", "id", "Movies", "febriadj/lk21-api", true),
         ExternalSourceEntry("LK21 Unofficial API (KenXinDev)", "https://github.com/KenXinDev/lk21-unofficial-api", "id", "Movies", "KenXinDev/lk21-unofficial-api", true),
 
-        // User-added Short Drama source
-        ExternalSourceEntry("CUTAD", "https://www.cutad.web.id", "id", "Short Drama", "cutad.web.id", true)
+        // User-added Short Drama & Asian Drama sources
+        ExternalSourceEntry("CUTAD", "https://www.cutad.web.id", "id", "Short Drama", "cutad.web.id", true),
+        ExternalSourceEntry("DrakorID", "https://drakorid.bar", "id", "Drama Asia", "drakorid.bar", true),
+        ExternalSourceEntry("NontonDramaChina (DCPlay)", "https://www.nontondramachina.me", "id", "Drama China", "nontondramachina.me", true)
     )
 
     fun liveEntries(): List<ExternalSourceEntry> = entries.filter { it.verifiedLive }
