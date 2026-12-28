@@ -344,6 +344,8 @@ class FhMultimediaApp : Application() {
                 builder.header("User-Agent", desktopUa).header("Referer", "https://drakorid.bar/")
             host.contains("nontondramachina.me") ->
                 builder.header("User-Agent", desktopUa).header("Referer", "https://www.nontondramachina.me/")
+            host.contains("youtube-anime.com") || host.contains("allmanga") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://allmanga.to/")
                     .header("Origin", "https://www.reelshort.com")
             host.contains("anichin.moe") ->
                 builder.header("User-Agent", desktopUa).header("Referer", "https://anichin.moe/")
