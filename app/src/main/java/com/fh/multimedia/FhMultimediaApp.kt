@@ -338,6 +338,8 @@ class FhMultimediaApp : Application() {
                 builder.header("User-Agent", desktopUa)
                     .header("Origin", "https://videonode.de")
                     .header("Referer", "https://videonode.de/")
+            host.contains("cutad.web.id") ->
+                builder.header("User-Agent", desktopUa).header("Referer", "https://www.cutad.web.id/")
                     .header("Origin", "https://www.reelshort.com")
             host.contains("anichin.moe") ->
                 builder.header("User-Agent", desktopUa).header("Referer", "https://anichin.moe/")
