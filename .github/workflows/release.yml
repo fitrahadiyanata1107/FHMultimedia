@@ -32,11 +32,12 @@ jobs:
         run: |
           if [ ! -f "app/libs/sherpa-onnx-2.0.4.aar" ]; then
             mkdir -p app/libs
-            if [ -n "${{ secrets.SHERPA_ONNX_AAR_URL }}" ]; then
-              curl -fsSL "${{ secrets.SHERPA_ONNX_AAR_URL }}" -o app/libs/sherpa-onnx-2.0.4.aar
-            else
-              echo "::warning::app/libs/sherpa-onnx-2.0.4.aar not found in repo and SHERPA_ONNX_AAR_URL secret is empty."
+            AAR_URL="${{ secrets.SHERPA_ONNX_AAR_URL }}"
+            if [ -z "$AAR_URL" ]; then
+              AAR_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar"
             fi
+            echo "Downloading Sherpa ONNX AAR from: $AAR_URL"
+            curl -fSL --retry 3 "$AAR_URL" -o app/libs/sherpa-onnx-2.0.4.aar
           fi
 
       - name: Prepare Release Keystore
