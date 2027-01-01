@@ -541,6 +541,7 @@ private fun FhMultimediaRoot(
                 viewModel = mainViewModel,
                 syncManager = app.accountSyncManager,
                 ttsManager = app.ttsManager,
+                otaUpdater = app.otaUpdater,
                 onGoogleAccountSignInClick = {
                     scope.launch {
                         when (val res = GoogleAuthHelper.signInWithCredentialManager(context)) {

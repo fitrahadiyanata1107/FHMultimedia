@@ -1,0 +1,95 @@
+name: Build & Publish Release APK
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Ensure Sherpa ONNX AAR dependency
+        run: |
+          if [ ! -f "app/libs/sherpa-onnx-2.0.4.aar" ]; then
+            mkdir -p app/libs
+            if [ -n "${{ secrets.SHERPA_ONNX_AAR_URL }}" ]; then
+              curl -fsSL "${{ secrets.SHERPA_ONNX_AAR_URL }}" -o app/libs/sherpa-onnx-2.0.4.aar
+            else
+              echo "::warning::app/libs/sherpa-onnx-2.0.4.aar not found in repo and SHERPA_ONNX_AAR_URL secret is empty."
+            fi
+          fi
+
+      - name: Prepare Release Keystore
+        run: |
+          mkdir -p app/keystore
+          if [ -n "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 --decode > app/keystore/fh-release.jks
+          elif [ ! -f "app/keystore/fh-release.jks" ]; then
+            echo "::warning::RELEASE_KEYSTORE_BASE64 not set; generating ephemeral keystore for CI release build."
+            keytool -genkeypair -v \
+              -keystore app/keystore/fh-release.jks \
+              -alias fhmultimedia \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass fhMultimedia2026 \
+              -keypass fhMultimedia2026 \
+              -dname "CN=FHMultimedia, OU=Mobile, O=FH, L=Jakarta, S=JK, C=ID"
+          fi
+
+      - name: Compute Version
+        id: version
+        run: |
+          VERSION_CODE=$((1 + ${{ github.run_number }}))
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          TAG="v${VERSION_NAME}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          sed -i "s/versionCode = [0-9]\+/versionCode = ${VERSION_CODE}/" app/build.gradle.kts
+          sed -i "s/versionName = \"[^\"]*\"/versionName = \"${VERSION_NAME}\"/" app/build.gradle.kts
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Rename Release APK
+        id: apk
+        run: |
+          SRC_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$SRC_APK" ]; then
+            echo "::error::No release APK generated."
+            exit 1
+          fi
+          TARGET_APK="FHMultimedia-${{ steps.version.outputs.tag }}-release.apk"
+          cp "$SRC_APK" "$TARGET_APK"
+          echo "path=${TARGET_APK}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: FH Multimedia ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          make_latest: true
+          files: ${{ steps.apk.outputs.path }}

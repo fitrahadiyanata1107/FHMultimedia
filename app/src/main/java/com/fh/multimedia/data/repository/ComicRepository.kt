@@ -20,6 +20,7 @@ import com.fh.multimedia.data.remote.KomikuSource
 import com.fh.multimedia.data.remote.MangaDexApi
 import com.fh.multimedia.data.remote.MangaPillSource
 import com.fh.multimedia.data.remote.SankaComicSources
+import com.fh.multimedia.data.remote.ShinigamiSource
 import com.fh.multimedia.data.remote.TranslateService
 import com.fh.multimedia.data.remote.WeebCentralSource
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ class ComicRepository(
     private val api: MangaDexApi,
     private val komikuSource: KomikuSource,
     private val sankaComicSources: SankaComicSources,
+    private val shinigamiSource: ShinigamiSource,
     private val weebCentralSource: WeebCentralSource,
     private val mangaPillSource: MangaPillSource,
     private val kaizenComicSource: KaizenComicSource,
@@ -174,6 +176,16 @@ class ComicRepository(
             list.forEach { comicCache[it.id] = it }
         }
 
+    suspend fun fetchShinigamiLatest(page: Int = 1): Result<List<Comic>> =
+        shinigamiSource.fetchLatest(page).onSuccess { list ->
+            list.forEach { comicCache[it.id] = it }
+        }
+
+    suspend fun fetchShinigamiPopular(page: Int = 1): Result<List<Comic>> =
+        shinigamiSource.fetchPopular(page).onSuccess { list ->
+            list.forEach { comicCache[it.id] = it }
+        }
+
     suspend fun fetchWeebCentralLatest(): Result<List<Comic>> =
         weebCentralSource.fetchLatest().onSuccess { list ->
             list.forEach { comicCache[it.id] = it }
@@ -215,6 +227,14 @@ class ComicRepository(
 
         if (SankaComicSources.isKomikIndoComicId(mangaId)) {
             return@withContext sankaComicSources.fetchKomikIndoDetail(mangaId).map { (comic, chapters) ->
+                comicCache[mangaId] = comic
+                komikuChaptersCache[mangaId] = chapters
+                comic
+            }
+        }
+
+        if (ShinigamiSource.isShinigamiComicId(mangaId)) {
+            return@withContext shinigamiSource.fetchDetailAndChapters(mangaId).map { (comic, chapters) ->
                 comicCache[mangaId] = comic
                 komikuChaptersCache[mangaId] = chapters
                 comic
@@ -270,6 +290,7 @@ class ComicRepository(
                     SourceFilter.KOMIKU -> searchKomiku(filters, page)
                     SourceFilter.BACAKOMIK -> searchBacaKomik(filters)
                     SourceFilter.KOMIKINDO -> searchKomikIndo(filters)
+                    SourceFilter.SHINIGAMI -> searchShinigami(filters, page)
                     SourceFilter.WEEBCENTRAL -> searchWeebCentral(filters)
                     SourceFilter.MANGAPILL -> searchMangaPill(filters)
                     SourceFilter.KAIZEN -> searchKaizen(filters)
@@ -294,6 +315,11 @@ class ComicRepository(
                         val indoJob = async {
                             if (offset == 0 || filters.query.isBlank()) {
                                 runCatching { searchKomikIndo(filters) }.getOrDefault(emptyList())
+                            } else emptyList()
+                        }
+                        val shinigamiJob = async {
+                            if (offset == 0 || filters.query.isBlank()) {
+                                runCatching { searchShinigami(filters, page) }.getOrDefault(emptyList())
                             } else emptyList()
                         }
                         // English priority source (WeebCentral + MangaPill + MangaDex)
@@ -327,7 +353,7 @@ class ComicRepository(
                                 .also { it.forEach { c -> comicCache[c.id] = c } }
                         }
 
-                        val allMerged = (komJob.await() + bacaJob.await() + indoJob.await() +
+                        val allMerged = (komJob.await() + bacaJob.await() + indoJob.await() + shinigamiJob.await() +
                             weebJob.await() + pillJob.await() + kaizenJob.await() + dexJob.await() + aniJob.await() + kitsuJob.await())
                             .distinctBy { it.id }
 
@@ -366,6 +392,7 @@ class ComicRepository(
         val hasId = src == ComicSourceType.KOMIKU ||
             src == ComicSourceType.BACAKOMIK ||
             src == ComicSourceType.KOMIKINDO ||
+            src == ComicSourceType.SHINIGAMI ||
             langs.any { it == "id" || it == "id-id" || it == "indonesian" }
         if (hasId) return 0
 
@@ -395,13 +422,14 @@ class ComicRepository(
         ComicSourceType.KOMIKU -> 0
         ComicSourceType.BACAKOMIK -> 1
         ComicSourceType.KOMIKINDO -> 2
-        ComicSourceType.WEEBCENTRAL -> 3
-        ComicSourceType.MANGAPILL -> 4
-        ComicSourceType.KAIZEN -> 5
-        ComicSourceType.MANGADEX -> 6
-        ComicSourceType.ANILIST -> 7
-        ComicSourceType.JIKAN -> 8
-        ComicSourceType.KITSU -> 9
+        ComicSourceType.SHINIGAMI -> 3
+        ComicSourceType.WEEBCENTRAL -> 4
+        ComicSourceType.MANGAPILL -> 5
+        ComicSourceType.KAIZEN -> 6
+        ComicSourceType.MANGADEX -> 7
+        ComicSourceType.ANILIST -> 8
+        ComicSourceType.JIKAN -> 9
+        ComicSourceType.KITSU -> 10
     }
 
     private suspend fun searchMangaDex(filters: SearchFilters, offset: Int, limit: Int): List<Comic> {
@@ -468,6 +496,17 @@ class ComicRepository(
             sankaComicSources.searchKomikIndo(filters.query)
         } else {
             sankaComicSources.fetchKomikIndoLatest()
+        }
+        return res.getOrDefault(emptyList()).also { list ->
+            list.forEach { comicCache[it.id] = it }
+        }
+    }
+
+    private suspend fun searchShinigami(filters: SearchFilters, page: Int): List<Comic> {
+        val res = when {
+            filters.query.isNotBlank() -> shinigamiSource.search(filters.query, page)
+            filters.sortBy == "followedCount" || filters.sortBy == "rating" -> shinigamiSource.fetchPopular(page)
+            else -> shinigamiSource.fetchLatest(page)
         }
         return res.getOrDefault(emptyList()).also { list ->
             list.forEach { comicCache[it.id] = it }
@@ -546,6 +585,15 @@ class ComicRepository(
             if (SankaComicSources.isKomikIndoComicId(mangaId)) {
                 komikuChaptersCache[mangaId]?.let { return@withContext Result.success(it) }
                 return@withContext sankaComicSources.fetchKomikIndoDetail(mangaId).map { (comic, chapters) ->
+                    comicCache[mangaId] = comic
+                    komikuChaptersCache[mangaId] = chapters
+                    chapters
+                }
+            }
+
+            if (ShinigamiSource.isShinigamiComicId(mangaId)) {
+                komikuChaptersCache[mangaId]?.let { return@withContext Result.success(it) }
+                return@withContext shinigamiSource.fetchDetailAndChapters(mangaId).map { (comic, chapters) ->
                     comicCache[mangaId] = comic
                     komikuChaptersCache[mangaId] = chapters
                     chapters
@@ -673,6 +721,12 @@ class ComicRepository(
             }
         }
 
+        if (ShinigamiSource.isShinigamiChapterId(chapterId)) {
+            return@withContext shinigamiSource.fetchChapterPages(chapterId).onSuccess { pages ->
+                chapterPagesCache[chapterId] = pages
+            }
+        }
+
         if (WeebCentralSource.isWeebCentralChapterId(chapterId)) {
             return@withContext weebCentralSource.fetchChapterPages(chapterId).onSuccess { pages ->
                 chapterPagesCache[chapterId] = pages
@@ -709,6 +763,7 @@ class ComicRepository(
         if (KomikuSource.isKomikuComicId(mangaId) ||
             SankaComicSources.isBacaKomikComicId(mangaId) ||
             SankaComicSources.isKomikIndoComicId(mangaId) ||
+            ShinigamiSource.isShinigamiComicId(mangaId) ||
             WeebCentralSource.isWeebCentralComicId(mangaId) ||
             MangaPillSource.isMangaPillComicId(mangaId) ||
             KaizenComicSource.isKaizenComicId(mangaId) ||

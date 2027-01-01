@@ -50,6 +50,7 @@ object AdBlocker {
         "animeku.im",
         "tv14.lk21official.cc",
         "lk21official.cc",
+        "lk21.film",
         "klikxxi.stream",
         "inicdn.net",
         "tobrutmelolo.inicdn.net",

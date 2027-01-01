@@ -20,11 +20,13 @@ import com.fh.multimedia.data.remote.MangaDexApi
 import com.fh.multimedia.data.remote.MangaPillSource
 import com.fh.multimedia.data.remote.NovelLibrarySource
 import com.fh.multimedia.data.remote.SankaComicSources
+import com.fh.multimedia.data.remote.ShinigamiSource
 import com.fh.multimedia.data.remote.TranslateService
 import com.fh.multimedia.data.remote.VideoLibrarySource
 import com.fh.multimedia.data.remote.WeebCentralSource
 import com.fh.multimedia.data.repository.ComicRepository
 import com.fh.multimedia.data.sync.AccountCloudSyncManager
+import com.fh.multimedia.data.update.GitHubOtaUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,6 +94,9 @@ class FhMultimediaApp : Application() {
     lateinit var accountSyncManager: AccountCloudSyncManager
         private set
 
+    lateinit var otaUpdater: GitHubOtaUpdater
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
@@ -116,6 +121,7 @@ class FhMultimediaApp : Application() {
             api = mangaDexApi,
             komikuSource = KomikuSource(okHttpClient),
             sankaComicSources = SankaComicSources(okHttpClient),
+            shinigamiSource = ShinigamiSource(okHttpClient),
             weebCentralSource = WeebCentralSource(okHttpClient),
             mangaPillSource = MangaPillSource(okHttpClient),
             kaizenComicSource = KaizenComicSource(okHttpClient),
@@ -131,6 +137,10 @@ class FhMultimediaApp : Application() {
         accountSyncManager = AccountCloudSyncManager(
             context = this,
             prefsRepository = preferencesRepository,
+            okHttpClient = okHttpClient
+        )
+        otaUpdater = GitHubOtaUpdater(
+            context = this,
             okHttpClient = okHttpClient
         )
 

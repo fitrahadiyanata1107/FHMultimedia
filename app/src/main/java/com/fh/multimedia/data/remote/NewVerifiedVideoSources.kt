@@ -185,9 +185,14 @@ class NewVerifiedVideoSources(
         val slug = seriesId.removePrefix("wd:").trim()
         if (slug.isBlank()) return null
 
-        val watchHtml = fetchText("$WEBDRACIN_BASE/watch/$slug?ep=1", WEBDRACIN_BASE)
+        val watchHtml = fetchText("$WEBDRACIN_BASE/watch/$slug", WEBDRACIN_BASE)
+            ?: fetchText("$WEBDRACIN_BASE/watch/$slug?ep=1", WEBDRACIN_BASE)
         if (!watchHtml.isNullOrBlank()) {
             parseWebDracinWatchRsc(seriesId, slug, watchHtml)?.let { return it }
+        }
+        val watchFallback = fetchText("$WEBDRACIN_BASE/watch/$slug?ep=1", WEBDRACIN_BASE)
+        if (!watchFallback.isNullOrBlank()) {
+            parseWebDracinWatchRsc(seriesId, slug, watchFallback)?.let { return it }
         }
 
         val dramaHtml = fetchText("$WEBDRACIN_BASE/drama/$slug", WEBDRACIN_BASE) ?: return null
@@ -310,13 +315,15 @@ class NewVerifiedVideoSources(
         val dramaId = URLEncoder.encode(parts[0], "UTF-8")
         val epNum = parts[1]
         val eid = URLEncoder.encode(parts[2], "UTF-8")
-        val apiUrl = "$WEBDRACIN_BASE/api/episode?id=$dramaId&ep=$epNum&eid=$eid"
+        val ts = System.currentTimeMillis()
+        val apiUrl = "$WEBDRACIN_BASE/api/episode?id=$dramaId&ep=$epNum&eid=$eid&lang=id&r=$ts"
 
         // Retry with short backoff to absorb transient WebDracin rate limits / 5xx hiccups
         // when auto-advancing across multiple episodes in a row.
         var lastBody: String? = null
         for (attempt in 0 until 3) {
-            val body = fetchText(apiUrl, "$WEBDRACIN_BASE/", acceptJson = true)
+            val requestUrl = if (attempt == 0) apiUrl else "$WEBDRACIN_BASE/api/episode?id=$dramaId&ep=$epNum&eid=$eid&r=${System.currentTimeMillis()}"
+            val body = fetchText(requestUrl, "$WEBDRACIN_BASE/", acceptJson = true)
             if (!body.isNullOrBlank()) {
                 val json = runCatching { JSONObject(body) }.getOrNull()
                 val videoUrl = json?.optString("videoUrl")?.trim().orEmpty()

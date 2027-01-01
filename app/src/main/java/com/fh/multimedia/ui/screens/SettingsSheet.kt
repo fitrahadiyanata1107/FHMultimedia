@@ -79,6 +79,8 @@ import com.fh.multimedia.data.model.UserPreferences
 import com.fh.multimedia.data.model.VoiceEmotion
 import com.fh.multimedia.data.sync.AccountCloudSyncManager
 import com.fh.multimedia.data.sync.AccountSyncUiState
+import com.fh.multimedia.data.update.GitHubOtaUpdater
+import com.fh.multimedia.ui.components.AppUpdateCard
 import com.fh.multimedia.ui.components.ExpandableSectionCard
 import com.fh.multimedia.ui.theme.CyanAccent
 import com.fh.multimedia.ui.theme.EmeraldSafe
@@ -100,6 +102,7 @@ fun SettingsSheet(
     viewModel: MainViewModel,
     syncManager: AccountCloudSyncManager? = null,
     ttsManager: ComicTtsManager? = null,
+    otaUpdater: GitHubOtaUpdater? = null,
     onGoogleAccountSignInClick: () -> Unit = {},
     onPreviewExpressiveTts: (SpeakerRole, VoiceEmotion) -> Unit = { _, _ -> },
     onOpenAiStudio: () -> Unit = {},
@@ -764,6 +767,12 @@ fun SettingsSheet(
                             checked = prefs.useDataSaver,
                             onCheckedChange = { saver -> viewModel.updatePreferences { it.copy(useDataSaver = saver) } }
                         )
+                    }
+                }
+
+                if (otaUpdater != null) {
+                    item {
+                        AppUpdateCard(updater = otaUpdater)
                     }
                 }
 

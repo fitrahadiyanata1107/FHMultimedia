@@ -704,7 +704,11 @@ fun VideoLibraryScreen(
                         Triple(VideoSourceType.NONTONANIMEID, "NontonAnimeID", state.nontonAnimeIdList),
                         Triple(VideoSourceType.ANIMEKU, "AnimeKu ID", state.animekuList),
                         Triple(VideoSourceType.LK21, "LK21 Movies ID", state.lk21List),
-                        Triple(VideoSourceType.KLIKXXI, "KLIKXXI Movies ID", state.klikxxiList)
+                        Triple(VideoSourceType.KLIKXXI, "KLIKXXI Movies ID", state.klikxxiList),
+                        Triple(VideoSourceType.NONTONDRAMA, "NontonDrama Series ID", state.nontonDramaList),
+                        Triple(VideoSourceType.DRAKORID, "DrakorID Asia", state.drakorIdList),
+                        Triple(VideoSourceType.CUTAD, "CUTAD Short Drama", state.cutadList),
+                        Triple(VideoSourceType.DCPLAY, "NontonDramaChina (DCPlay)", state.dcplayList)
                     ).forEach { (srcType, srcTitle, srcItems) ->
                         val visibleItems = srcItems.filter(visibleFilter)
                         if ((filter == null || filter == srcType) && visibleItems.isNotEmpty()) {
@@ -2011,6 +2015,10 @@ private fun VideoPlayerDialog(
         VideoSourceType.ANIMEKU -> "https://animeku.im/"
         VideoSourceType.LK21 -> "https://tv14.lk21official.cc/"
         VideoSourceType.KLIKXXI -> "https://klikxxi.stream/"
+        VideoSourceType.NONTONDRAMA -> "https://tv1.nontondrama.vip/"
+        VideoSourceType.DRAKORID -> "https://drakorid.bar/"
+        VideoSourceType.CUTAD -> "https://www.cutad.web.id/"
+        VideoSourceType.DCPLAY -> "https://www.nontondramachina.me/"
                 VideoSourceType.REELSHORT -> "https://www.reelshort.com/"
                 VideoSourceType.ANICHIN_CO -> "https://anichin.com.co/"
                 VideoSourceType.ANIMEXIN -> "https://animexin.dev/"
@@ -2406,6 +2414,10 @@ private fun VideoPlayerDialog(
         VideoSourceType.ANIMEKU -> "https://animeku.im/"
         VideoSourceType.LK21 -> "https://tv14.lk21official.cc/"
         VideoSourceType.KLIKXXI -> "https://klikxxi.stream/"
+        VideoSourceType.NONTONDRAMA -> "https://tv1.nontondrama.vip/"
+        VideoSourceType.DRAKORID -> "https://drakorid.bar/"
+        VideoSourceType.CUTAD -> "https://www.cutad.web.id/"
+        VideoSourceType.DCPLAY -> "https://www.nontondramachina.me/"
                                     VideoSourceType.REELSHORT -> "https://www.reelshort.com/"
                                     VideoSourceType.ANICHIN_CO -> "https://anichin.com.co/"
                                     VideoSourceType.ANIMEXIN -> "https://animexin.dev/"

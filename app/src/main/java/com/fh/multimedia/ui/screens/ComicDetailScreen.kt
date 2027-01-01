@@ -201,12 +201,14 @@ fun ComicDetailScreen(
                                 it.id.startsWith("komiku_ch::") ||
                                 it.id.startsWith("bacakomik_ch::") ||
                                 it.id.startsWith("komikindo_ch::") ||
+                                it.id.startsWith("shinigami_ch::") ||
                                 it.id.startsWith("weebcentral_ch::") ||
                                 it.id.startsWith("mangapill_ch::") ||
                                 comic.resolvedSource() in setOf(
                                     ComicSourceType.KOMIKU,
                                     ComicSourceType.BACAKOMIK,
                                     ComicSourceType.KOMIKINDO,
+                                    ComicSourceType.SHINIGAMI,
                                     ComicSourceType.WEEBCENTRAL,
                                     ComicSourceType.MANGAPILL
                                 )

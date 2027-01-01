@@ -9,6 +9,7 @@ enum class ComicSourceType(val label: String) {
     KOMIKU("Komiku ID"),
     BACAKOMIK("BacaKomik ID"),
     KOMIKINDO("KomikIndo ID"),
+    SHINIGAMI("Shinigami ID"),
     WEEBCENTRAL("WeebCentral EN"),
     MANGAPILL("MangaPill EN"),
     KAIZEN("Kaizen EN/RAW"),
@@ -22,6 +23,7 @@ enum class SourceFilter(val label: String) {
     KOMIKU("Komiku (Indo)"),
     BACAKOMIK("BacaKomik (Indo)"),
     KOMIKINDO("KomikIndo (Indo)"),
+    SHINIGAMI("Shinigami (Indo)"),
     WEEBCENTRAL("WeebCentral (EN)"),
     MANGAPILL("MangaPill (EN)"),
     KAIZEN("Kaizen (Manga)"),
@@ -61,6 +63,7 @@ data class Comic(
         id.startsWith("komiku::") -> ComicSourceType.KOMIKU
         id.startsWith("bacakomik::") -> ComicSourceType.BACAKOMIK
         id.startsWith("komikindo::") -> ComicSourceType.KOMIKINDO
+        id.startsWith("shinigami::") -> ComicSourceType.SHINIGAMI
         id.startsWith("weebcentral::") -> ComicSourceType.WEEBCENTRAL
         id.startsWith("mangapill::") -> ComicSourceType.MANGAPILL
         id.startsWith("kaizen::") -> ComicSourceType.KAIZEN

@@ -218,7 +218,7 @@ fun SearchScreen(
             SourceFilter.entries.forEach { src ->
                 val ic = when (src) {
                     SourceFilter.ALL -> Icons.Default.Apps
-                    SourceFilter.KOMIKU, SourceFilter.BACAKOMIK, SourceFilter.KOMIKINDO -> Icons.Default.Translate
+                    SourceFilter.KOMIKU, SourceFilter.BACAKOMIK, SourceFilter.KOMIKINDO, SourceFilter.SHINIGAMI -> Icons.Default.Translate
                     else -> Icons.Default.Public
                 }
                 FilterChip(

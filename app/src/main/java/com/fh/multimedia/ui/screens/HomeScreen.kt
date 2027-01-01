@@ -153,6 +153,7 @@ fun HomeScreen(
     val komikuLatest = homeState.komikuLatest
     val bacakomikLatest = homeState.bacakomikLatest
     val komikindoLatest = homeState.komikindoLatest
+    val shinigamiLatest = homeState.shinigamiLatest
     val weebCentralLatest = homeState.weebCentralLatest
     val mangaPillLatest = homeState.mangaPillLatest
     val kaizenPopular = homeState.kaizenPopular
@@ -167,6 +168,7 @@ fun HomeScreen(
     val showKomiku = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.KOMIKU)
     val showBacaKomik = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.BACAKOMIK)
     val showKomikIndo = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.KOMIKINDO)
+    val showShinigami = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.SHINIGAMI)
     val showWeebCentral = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.WEEBCENTRAL)
     val showMangaPill = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.MANGAPILL)
     val showKaizen = showComicsInDiscover && (selectedSource == SourceFilter.ALL || selectedSource == SourceFilter.KAIZEN)
@@ -179,6 +181,7 @@ fun HomeScreen(
         SourceFilter.KOMIKU -> komikuLatest
         SourceFilter.BACAKOMIK -> bacakomikLatest
         SourceFilter.KOMIKINDO -> komikindoLatest
+        SourceFilter.SHINIGAMI -> shinigamiLatest
         SourceFilter.WEEBCENTRAL -> weebCentralLatest
         SourceFilter.MANGAPILL -> mangaPillLatest
         SourceFilter.KAIZEN -> kaizenPopular
@@ -186,8 +189,8 @@ fun HomeScreen(
         SourceFilter.JIKAN -> jikanTop
         SourceFilter.KITSU -> kitsuTrending
         SourceFilter.ALL -> {
-            // Prioritas Bahasa Indonesia (Komiku, BacaKomik, KomikIndo) -> English (WeebCentral, MangaPill, Kaizen, MangaDex)
-            (komikuLatest + bacakomikLatest + komikindoLatest + weebCentralLatest + mangaPillLatest + kaizenPopular + latestComics)
+            // Prioritas Bahasa Indonesia (Komiku, BacaKomik, KomikIndo, Shinigami) -> English (WeebCentral, MangaPill, Kaizen, MangaDex)
+            (komikuLatest + bacakomikLatest + komikindoLatest + shinigamiLatest + weebCentralLatest + mangaPillLatest + kaizenPopular + latestComics)
                 .distinctBy { it.id }
         }
     }
@@ -405,7 +408,7 @@ fun HomeScreen(
                     SourceFilter.entries.forEach { src ->
                         val srcIcon = when (src) {
                             SourceFilter.ALL -> Icons.Default.Apps
-                            SourceFilter.KOMIKU, SourceFilter.BACAKOMIK, SourceFilter.KOMIKINDO -> Icons.Default.Translate
+                            SourceFilter.KOMIKU, SourceFilter.BACAKOMIK, SourceFilter.KOMIKINDO, SourceFilter.SHINIGAMI -> Icons.Default.Translate
                             SourceFilter.KAIZEN -> Icons.Default.Whatshot
                             SourceFilter.ANILIST, SourceFilter.JIKAN, SourceFilter.KITSU -> Icons.Default.Star
                             else -> Icons.Default.Public
@@ -563,6 +566,25 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 HorizontalComicCarousel(
                     comics = komikindoLatest,
+                    bookmarkedIds = bookmarkedIds,
+                    blurCheck = { false },
+                    onComicClick = onComicClick
+                )
+            }
+        }
+
+        // Shinigami ID (API v1)
+        if (showShinigami && shinigamiLatest.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Shinigami ID",
+                    subtitle = "Project komik Bahasa Indonesia resolusi tinggi dari Shinigami",
+                    actionLabel = "Semua (${shinigamiLatest.size})",
+                    onActionClick = { expandedComicSection = "Shinigami ID" to shinigamiLatest }
+                )
+                Spacer(Modifier.height(10.dp))
+                HorizontalComicCarousel(
+                    comics = shinigamiLatest,
                     bookmarkedIds = bookmarkedIds,
                     blurCheck = { false },
                     onComicClick = onComicClick

@@ -25,7 +25,8 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         val baseUrl: String,
         val searchPath: String,
         val idPrefix: String,
-        val extraPaths: List<String> = emptyList()
+        val extraPaths: List<String> = emptyList(),
+        val fallbackBaseUrls: List<String> = emptyList()
     )
 
     private val sites = mapOf(
@@ -59,11 +60,28 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         ),
         VideoSourceType.LK21 to SiteConfig(
             VideoSourceType.LK21, "https://tv14.lk21official.cc", "/?s=", "lk21",
-            extraPaths = listOf("/populer", "/rating", "/latest", "/genre/action", "/genre/horror", "/genre/comedy", "/genre/romance", "/genre/sci-fi", "/genre/anime")
+            extraPaths = listOf("/populer", "/rating", "/latest", "/genre/action", "/genre/horror", "/genre/comedy", "/genre/romance", "/genre/sci-fi", "/genre/anime"),
+            fallbackBaseUrls = listOf("https://lk21.film")
         ),
         VideoSourceType.KLIKXXI to SiteConfig(
             VideoSourceType.KLIKXXI, "https://klikxxi.stream", "/?s=", "klikxxi",
             extraPaths = listOf("/page/2/", "/page/3/", "/genre/action/", "/genre/horror/", "/genre/comedy/", "/genre/romance/")
+        ),
+        VideoSourceType.NONTONDRAMA to SiteConfig(
+            VideoSourceType.NONTONDRAMA, "https://tv1.nontondrama.vip", "/?s=", "nontondrama",
+            extraPaths = listOf("/series/", "/populer/", "/rating/", "/latest/")
+        ),
+        VideoSourceType.DRAKORID to SiteConfig(
+            VideoSourceType.DRAKORID, "https://drakorid.bar", "/?s=", "drakorid",
+            extraPaths = listOf("/page/2/", "/page/3/", "/category/drama-korea/", "/category/drama-china/")
+        ),
+        VideoSourceType.CUTAD to SiteConfig(
+            VideoSourceType.CUTAD, "https://www.cutad.web.id", "/search?q=", "cutad",
+            extraPaths = listOf("/category/mobodrama", "/category/dotdrama", "/category/microdrama")
+        ),
+        VideoSourceType.DCPLAY to SiteConfig(
+            VideoSourceType.DCPLAY, "https://www.nontondramachina.me", "/search?q=", "dcplay",
+            extraPaths = listOf("/dracin", "/kdrama", "/donghua")
         )
     )
 
@@ -83,14 +101,23 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         }
     }.getOrNull()
 
+    private fun fetchHtmlWithFallback(cfg: SiteConfig, path: String): String? {
+        val candidates = listOf(cfg.baseUrl) + cfg.fallbackBaseUrls
+        for (base in candidates) {
+            val url = if (path.isBlank()) base else "$base$path"
+            val html = fetchHtml(url, "$base/")
+            if (!html.isNullOrBlank()) return html
+        }
+        return null
+    }
+
     suspend fun fetchHome(source: VideoSourceType, limit: Int = Int.MAX_VALUE): List<VideoSeries> = withContext(Dispatchers.IO) {
         val cfg = sites[source] ?: return@withContext emptyList()
         val out = LinkedHashMap<String, VideoSeries>()
         val pages = listOf("") + cfg.extraPaths
         for (path in pages) {
             if (out.size >= limit) break
-            val url = if (path.isBlank()) cfg.baseUrl else "${cfg.baseUrl}$path"
-            val html = fetchHtml(url, "${cfg.baseUrl}/") ?: continue
+            val html = fetchHtmlWithFallback(cfg, path) ?: continue
             for (item in parseCatalog(html, cfg, limit - out.size)) {
                 out.putIfAbsent(item.id, item)
             }
@@ -116,12 +143,8 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
             }
             val out = LinkedHashMap<String, VideoSeries>()
             for (page in 1..maxPages) {
-                val url = if (page == 1) {
-                    "${cfg.baseUrl}/genre/$slug/"
-                } else {
-                    "${cfg.baseUrl}/genre/$slug/page/$page/"
-                }
-                val html = fetchHtml(url, "${cfg.baseUrl}/") ?: continue
+                val path = if (page == 1) "/genre/$slug/" else "/genre/$slug/page/$page/"
+                val html = fetchHtmlWithFallback(cfg, path) ?: continue
                 for (item in parseCatalog(html, cfg, Int.MAX_VALUE)) {
                     out.putIfAbsent(item.id, item)
                 }
@@ -134,7 +157,7 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         val q = query.trim()
         if (q.isBlank()) return@withContext emptyList()
         val encoded = URLEncoder.encode(q, "UTF-8")
-        val html = fetchHtml("${cfg.baseUrl}${cfg.searchPath}$encoded", "${cfg.baseUrl}/") ?: return@withContext emptyList()
+        val html = fetchHtmlWithFallback(cfg, "${cfg.searchPath}$encoded") ?: return@withContext emptyList()
         parseCatalog(html, cfg, limit)
     }
 

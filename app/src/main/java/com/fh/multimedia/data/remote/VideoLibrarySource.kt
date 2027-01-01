@@ -58,6 +58,10 @@ data class VideoHomeCatalog(
     val animekuList: List<VideoSeries> = emptyList(),
     val lk21List: List<VideoSeries> = emptyList(),
     val klikxxiList: List<VideoSeries> = emptyList(),
+    val nontonDramaList: List<VideoSeries> = emptyList(),
+    val drakorIdList: List<VideoSeries> = emptyList(),
+    val cutadList: List<VideoSeries> = emptyList(),
+    val dcplayList: List<VideoSeries> = emptyList(),
     val reelShortList: List<VideoSeries> = emptyList(),
     val anichinCoList: List<VideoSeries> = emptyList(),
     val animeXinList: List<VideoSeries> = emptyList(),
@@ -166,6 +170,10 @@ class VideoLibrarySource(
             val animekuDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.ANIMEKU, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val lk21Def = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.LK21, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val klikxxiDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.KLIKXXI, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
+            val nontonDramaDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.NONTONDRAMA, 40) }.getOrDefault(emptyList()) }
+            val drakorIdDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.DRAKORID, 40) }.getOrDefault(emptyList()) }
+            val cutadDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.CUTAD, 40) }.getOrDefault(emptyList()) }
+            val dcplayDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.DCPLAY, 40) }.getOrDefault(emptyList()) }
                     val reelShortDef = async { runCatching { extended.verifiedExtra.fetchReelShortHome() }.getOrDefault(emptyList()) }
                     val anichinCoDef = async { runCatching { extended.verifiedExtra.fetchAnichinCoHome() }.getOrDefault(emptyList()) }
                     val animeXinDef = async { runCatching { extended.verifiedExtra.fetchAnimeXinHome() }.getOrDefault(emptyList()) }
@@ -198,6 +206,10 @@ class VideoLibrarySource(
             val akHome = animekuDef.await()
             val lkHome = lk21Def.await()
             val kxHome = klikxxiDef.await()
+            val ndHome = nontonDramaDef.await()
+            val dkHome = drakorIdDef.await()
+            val ctHome = cutadDef.await()
+            val dcpHome = dcplayDef.await()
                     val rsHome = reelShortDef.await()
                     val acHome = anichinCoDef.await()
                     val axHome = animeXinDef.await()
@@ -273,6 +285,10 @@ class VideoLibrarySource(
                 animekuList = akHome,
                 lk21List = lkHome,
                 klikxxiList = kxHome,
+                nontonDramaList = ndHome,
+                drakorIdList = dkHome,
+                cutadList = ctHome,
+                dcplayList = dcpHome,
                         reelShortList = rsHome,
                         anichinCoList = acHome,
                         animeXinList = axHome,
@@ -317,6 +333,10 @@ class VideoLibrarySource(
             VideoSourceType.ANIMEKU -> cat.animekuList
             VideoSourceType.LK21 -> cat.lk21List
             VideoSourceType.KLIKXXI -> cat.klikxxiList
+            VideoSourceType.NONTONDRAMA -> cat.nontonDramaList
+            VideoSourceType.DRAKORID -> cat.drakorIdList
+            VideoSourceType.CUTAD -> cat.cutadList
+            VideoSourceType.DCPLAY -> cat.dcplayList
                         VideoSourceType.REELSHORT -> cat.reelShortList
                         VideoSourceType.ANICHIN_CO -> cat.anichinCoList
                         VideoSourceType.ANIMEXIN -> cat.animeXinList
@@ -413,10 +433,21 @@ class VideoLibrarySource(
                             runCatching { extended.searchAniways(q) }.getOrDefault(emptyList())
                         } else emptyList()
                     }
+                    val extraSearchSources = listOf(
+                        VideoSourceType.NONTONDRAMA,
+                        VideoSourceType.DRAKORID,
+                        VideoSourceType.CUTAD,
+                        VideoSourceType.DCPLAY
+                    )
+                    val extraSearchDef = async {
+                        extraSearchSources
+                            .filter { source == null || source == it }
+                            .flatMap { st -> runCatching { idAnimeExtra.search(st, q) }.getOrDefault(emptyList()) }
+                    }
 
                     (laDef.await() + wdDef.await() + dsDef.await() + rsDef.await() + dbDef.await() + axDef.await() + acDef.await() +
                         mhDef.await() + awDef.await() + aiDef.await() + otaDef.await() + sameDef.await() +
-                        amDef.await() + dwDef.await() + dongDef.await())
+                        amDef.await() + dwDef.await() + dongDef.await() + extraSearchDef.await())
                         .distinctBy { "${it.source}_${it.id}" }
                 }
             }
@@ -508,7 +539,11 @@ class VideoLibrarySource(
                     VideoSourceType.NONTONANIMEID,
                     VideoSourceType.ANIMEKU,
                     VideoSourceType.LK21,
-                    VideoSourceType.KLIKXXI ->
+                    VideoSourceType.KLIKXXI,
+                    VideoSourceType.NONTONDRAMA,
+                    VideoSourceType.DRAKORID,
+                    VideoSourceType.CUTAD,
+                    VideoSourceType.DCPLAY ->
                         idAnimeExtra.fetchDetail(series) ?: error("Detail ${series.source.label} tidak ditemukan")
                     VideoSourceType.REELSHORT ->
                         extended.verifiedExtra.fetchReelShortDetail(series.id) ?: error("Detail ReelShort tidak ditemukan")
@@ -613,7 +648,11 @@ class VideoLibrarySource(
                     VideoSourceType.NONTONANIMEID,
                     VideoSourceType.ANIMEKU,
                     VideoSourceType.LK21,
-                    VideoSourceType.KLIKXXI -> {
+                    VideoSourceType.KLIKXXI,
+                    VideoSourceType.NONTONDRAMA,
+                    VideoSourceType.DRAKORID,
+                    VideoSourceType.CUTAD,
+                    VideoSourceType.DCPLAY -> {
                         idAnimeExtra.fetchStreams(episodeId, source).ifEmpty {
                             error("Stream ${source.label} tidak ditemukan")
                         }

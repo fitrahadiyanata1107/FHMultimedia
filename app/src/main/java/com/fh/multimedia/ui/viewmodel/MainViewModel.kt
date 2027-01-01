@@ -43,6 +43,7 @@ data class HomeUiState(
     val komikuLatest: List<Comic> = emptyList(),
     val bacakomikLatest: List<Comic> = emptyList(),
     val komikindoLatest: List<Comic> = emptyList(),
+    val shinigamiLatest: List<Comic> = emptyList(),
     val weebCentralLatest: List<Comic> = emptyList(),
     val mangaPillLatest: List<Comic> = emptyList(),
     val kaizenPopular: List<Comic> = emptyList(),
@@ -179,6 +180,7 @@ class MainViewModel(
             launch { networkGate.withPermit { repository.fetchKomikuHot(1).onSuccess { list -> _homeState.value = _homeState.value.copy(komikuHot = list) } } }
             launch { networkGate.withPermit { repository.fetchBacaKomikLatest().onSuccess { list -> _homeState.value = _homeState.value.copy(bacakomikLatest = list) } } }
             launch { networkGate.withPermit { repository.fetchKomikIndoLatest().onSuccess { list -> _homeState.value = _homeState.value.copy(komikindoLatest = list) } } }
+            launch { networkGate.withPermit { repository.fetchShinigamiLatest(1).onSuccess { list -> _homeState.value = _homeState.value.copy(shinigamiLatest = list) } } }
             launch { networkGate.withPermit { repository.fetchWeebCentralLatest().onSuccess { list -> _homeState.value = _homeState.value.copy(weebCentralLatest = list) } } }
             launch { networkGate.withPermit { repository.fetchMangaPillLatest().onSuccess { list -> _homeState.value = _homeState.value.copy(mangaPillLatest = list) } } }
             launch { networkGate.withPermit { repository.fetchKaizenPopular().onSuccess { list -> _homeState.value = _homeState.value.copy(kaizenPopular = list) } } }
@@ -209,6 +211,9 @@ class MainViewModel(
                     }
                     SourceFilter.KOMIKINDO -> if (_homeState.value.komikindoLatest.isEmpty()) {
                         repository.fetchKomikIndoLatest().onSuccess { list -> _homeState.value = _homeState.value.copy(komikindoLatest = list) }
+                    }
+                    SourceFilter.SHINIGAMI -> if (_homeState.value.shinigamiLatest.isEmpty()) {
+                        repository.fetchShinigamiLatest(1).onSuccess { list -> _homeState.value = _homeState.value.copy(shinigamiLatest = list) }
                     }
                     SourceFilter.WEEBCENTRAL -> if (_homeState.value.weebCentralLatest.isEmpty()) {
                         repository.fetchWeebCentralLatest().onSuccess { list -> _homeState.value = _homeState.value.copy(weebCentralLatest = list) }
