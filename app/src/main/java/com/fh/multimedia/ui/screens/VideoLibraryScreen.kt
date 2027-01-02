@@ -144,6 +144,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -2243,6 +2244,8 @@ private fun VideoPlayerDialog(
                 }
 
                 // Video Viewport (16:9 Inline or FullScreen Edge-to-Edge)
+                val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+                var swipeDragSum by remember(ep.id) { mutableFloatStateOf(0f) }
                 Box(
                     modifier = if (isFullscreen) {
                         Modifier
@@ -2262,20 +2265,22 @@ private fun VideoPlayerDialog(
                         .pointerInput(Unit) {
                             detectTapGestures(onTap = { showControls = !showControls })
                         }
-                        .pointerInput(ep.id) {
-                            var dragSum = 0f
+                        .pointerInput(ep.id, isLocked, swipeThresholdPx) {
+                            if (isLocked) return@pointerInput
                             detectVerticalDragGestures(
-                                onDragStart = { dragSum = 0f },
-                                onVerticalDrag = { _, dragAmount -> dragSum += dragAmount },
-                                onDragEnd = {
-                                    if (dragSum < -110f) {
-                                        onNextEp()
-                                    } else if (dragSum > 110f) {
-                                        onPrevEp()
-                                    }
-                                    dragSum = 0f
+                                onDragStart = { swipeDragSum = 0f },
+                                onVerticalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    swipeDragSum += dragAmount
                                 },
-                                onDragCancel = { dragSum = 0f }
+                                onDragEnd = {
+                                    when {
+                                        swipeDragSum <= -swipeThresholdPx -> onNextEp()
+                                        swipeDragSum >= swipeThresholdPx -> onPrevEp()
+                                    }
+                                    swipeDragSum = 0f
+                                },
+                                onDragCancel = { swipeDragSum = 0f }
                             )
                         },
                     contentAlignment = Alignment.Center
@@ -3089,6 +3094,31 @@ private fun VideoPlayerDialog(
                                     }
                                 }
                             }
+                        }
+                    }
+                    if (!isLocked && kotlin.math.abs(swipeDragSum) > 16f) {
+                        val goingNext = swipeDragSum < 0f
+                        val ready = kotlin.math.abs(swipeDragSum) >= swipeThresholdPx
+                        val label = when {
+                            goingNext && ready -> "↑ Lepas untuk Episode Berikutnya"
+                            !goingNext && ready -> "↓ Lepas untuk Episode Sebelumnya"
+                            goingNext -> "↑ Geser ke atas untuk Episode Berikutnya"
+                            else -> "↓ Geser ke bawah untuk Episode Sebelumnya"
+                        }
+                        Surface(
+                            color = if (ready) GoldBright.copy(alpha = 0.92f) else Color.Black.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 24.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (ready) Color.Black else Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
                         }
                     }
                 }
