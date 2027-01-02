@@ -25,6 +25,8 @@ class InternalAudioCaptureService : Service() {
         private const val NOTIF_ID = 2091
         private val _isForegroundReady = MutableStateFlow(false)
         val isForegroundReady: StateFlow<Boolean> = _isForegroundReady.asStateFlow()
+        private val _lastError = MutableStateFlow<String?>(null)
+        val lastError: StateFlow<String?> = _lastError.asStateFlow()
     }
 
     override fun onCreate() {
@@ -34,15 +36,25 @@ class InternalAudioCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIF_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-            )
-        } else {
-            startForeground(NOTIF_ID, notification)
+        val started = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIF_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                )
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
         }
+        if (started.isFailure) {
+            _isForegroundReady.value = false
+            _lastError.value = started.exceptionOrNull()?.localizedMessage
+                ?: "Izin MediaProjection ditolak atau kadaluarsa."
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        _lastError.value = null
         _isForegroundReady.value = true
         return START_NOT_STICKY
     }
@@ -51,7 +63,7 @@ class InternalAudioCaptureService : Service() {
 
     override fun onDestroy() {
         _isForegroundReady.value = false
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
     }
 

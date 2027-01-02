@@ -1924,21 +1924,32 @@ private fun VideoPlayerDialog(
                 // to satisfy Android 14+ / HyperOS strict MediaProjection requirement.
                 val ready = kotlinx.coroutines.withTimeoutOrNull(3000L) {
                     var ok = com.fh.multimedia.ai.InternalAudioCaptureService.isForegroundReady.value
-                    while (!ok) {
+                    while (!ok && com.fh.multimedia.ai.InternalAudioCaptureService.lastError.value == null) {
                         delay(50.milliseconds)
                         ok = com.fh.multimedia.ai.InternalAudioCaptureService.isForegroundReady.value
                     }
-                    true
+                    ok
                 } ?: false
                 val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
                 if (!ready) {
-                    mainHandler.post { internalSubStatus = "Layanan audio internal belum siap (timeout HyperOS)." }
+                    val svcErr = com.fh.multimedia.ai.InternalAudioCaptureService.lastError.value
+                    mainHandler.post {
+                        mediaProjectionData = null
+                        internalSubStatus = if (!svcErr.isNullOrBlank()) {
+                            "Izin tangkap audio internal perlu diberikan ulang."
+                        } else {
+                            "Layanan audio internal belum siap (timeout HyperOS)."
+                        }
+                    }
                     return@launch
                 }
                 val projection = runCatching {
                     mediaProjectionManager.getMediaProjection(mediaProjectionResultCode, projData)
                 }.getOrElse { err ->
-                    mainHandler.post { internalSubStatus = "MediaProjection error: ${err.localizedMessage}" }
+                    mainHandler.post {
+                        mediaProjectionData = null
+                        internalSubStatus = "Izin tangkap audio internal perlu diberikan ulang (${err.localizedMessage})."
+                    }
                     null
                 }
                 activeProjection = projection
