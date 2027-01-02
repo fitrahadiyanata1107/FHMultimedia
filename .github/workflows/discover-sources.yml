@@ -1,0 +1,43 @@
+name: Discover Open-Source Media Sources
+
+on:
+  schedule:
+    # Every Monday at 02:00 UTC
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Probe integrated sources & discover open-source candidates
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/discover_sources.py
+
+      - name: Open or update Pull Request with registry report
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore: update sources_registry.json from scheduled discovery"
+          branch: bot/source-discovery
+          delete-branch: true
+          title: "chore(sources): weekly open-source discovery & health report"
+          body: |
+            Automated weekly update of `sources_registry.json`:
+            - Verified live HTTP status for integrated sources and mirrors.
+            - Discovered open-source (licensed, non-archived) GitHub candidates across comic, anime/video, drama, and IPTV categories.
+            - No Kotlin source files were modified automatically; review before integrating new scrapers.
+          labels: automated,sources
