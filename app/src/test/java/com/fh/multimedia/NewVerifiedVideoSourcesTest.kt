@@ -76,12 +76,6 @@ class NewVerifiedVideoSourcesTest {
     }
 
     @Test
-    fun `given reelshort title, when formatted to slug, then strips punctuation and lowercases`() {
-        assertEquals("cintai-aku-gigit-aku", sources.formatReelShortSlugTitle("Cintai aku, gigit aku!"))
-        assertEquals("the-billionaire-s-secret", sources.formatReelShortSlugTitle("The Billionaire's Secret"))
-    }
-
-    @Test
     fun `given anichin themesia html cards, when parsed, then normalizes episode url and extracts okru stream`() {
         val cardsHtml = """
             <div class="bs"><div class="bsx">

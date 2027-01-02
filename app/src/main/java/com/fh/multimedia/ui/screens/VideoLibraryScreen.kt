@@ -354,8 +354,7 @@ fun VideoLibraryScreen(
                 )
                 "SHORT_DRAMA" -> series.source in setOf(
                     VideoSourceType.DRAMABOX, VideoSourceType.WEBDRACIN,
-                    VideoSourceType.REELSHORT, VideoSourceType.DRAMASHORT,
-                    VideoSourceType.DRACINEMA
+                    VideoSourceType.DRAMASHORT
                 )
                 "DRAMA_ASIA" -> series.source == VideoSourceType.LAYARASIA
                 "MOVIES" -> series.source in setOf(VideoSourceType.MOVIES_HD, VideoSourceType.LK21, VideoSourceType.KLIKXXI)
@@ -505,7 +504,7 @@ fun VideoLibraryScreen(
                         val lastWatched = visibleHistory.first().series
                         val watchedIds = visibleHistory.map { "${it.series.source}_${it.series.id}" }.toSet()
                         val recPool = (state.latestUploads + state.popularAnime + state.completedVideos +
-                            state.dramaBoxList + state.webDracinList + state.reelShortList + state.dramaShortList + state.anichinCoList)
+                            state.dramaBoxList + state.webDracinList + state.dramaShortList + state.anichinCoList)
                             .distinctBy { "${it.source}_${it.id}" }
                             .filter(visibleFilter)
                             .filter { "${it.source}_${it.id}" !in watchedIds }
@@ -658,7 +657,7 @@ fun VideoLibraryScreen(
                         item {
                             VideoSectionCarousel(
                                 title = "WebDracin Multi-Platform ID",
-                                subtitle = "DramaBox, Melolo, FreeReels & ReelShort MP4 Sub Indo",
+                                subtitle = "DramaBox, Melolo & FreeReels MP4 Sub Indo",
                                 items = visibleWebDracin,
                                 bookmarkedKeys = bookmarkedKeys,
                                 onToggleBookmark = { viewModel.toggleWatchlist(it) },
@@ -674,20 +673,6 @@ fun VideoLibraryScreen(
                                 title = "DramaShort ID",
                                 subtitle = "Short drama gratis Sub Indo (1080p/720p HLS)",
                                 items = visibleDramaShort,
-                                bookmarkedKeys = bookmarkedKeys,
-                                onToggleBookmark = { viewModel.toggleWatchlist(it) },
-                                onItemClick = { viewModel.openSeries(it) }
-                            )
-                        }
-                    }
-                    // 5b2b. DraCinema ID (https://www.dracinema.com/collections)
-                    val visibleDraCinema = state.draCinemaList.filter(visibleFilter)
-                    if ((filter == null || filter == VideoSourceType.DRACINEMA) && visibleDraCinema.isNotEmpty()) {
-                        item {
-                            VideoSectionCarousel(
-                                title = "DraCinema ID",
-                                subtitle = "Koleksi short drama dari DraCinema.com",
-                                items = visibleDraCinema,
                                 bookmarkedKeys = bookmarkedKeys,
                                 onToggleBookmark = { viewModel.toggleWatchlist(it) },
                                 onItemClick = { viewModel.openSeries(it) }
@@ -726,20 +711,6 @@ fun VideoLibraryScreen(
                                     onItemClick = { viewModel.openSeries(it) }
                                 )
                             }
-                        }
-                    }
-                    // 5c. ReelShort Direct HLS Sub Indo
-                    val visibleReelShort = state.reelShortList.filter(visibleFilter)
-                    if ((filter == null || filter == VideoSourceType.REELSHORT) && visibleReelShort.isNotEmpty()) {
-                        item {
-                            VideoSectionCarousel(
-                                title = "ReelShort Indonesia",
-                                subtitle = "Short drama populer streaming HLS cepat",
-                                items = visibleReelShort,
-                                bookmarkedKeys = bookmarkedKeys,
-                                onToggleBookmark = { viewModel.toggleWatchlist(it) },
-                                onItemClick = { viewModel.openSeries(it) }
-                            )
                         }
                     }
                     // 5d. Anichin Donghua (anichin.com.co)
@@ -911,7 +882,6 @@ fun VideoLibraryScreen(
                             "Drama Korea & Asia (LayarAsia)" to visibleDramaAsia,
                             "WebDracin Short Drama ID" to visibleWebDracin,
         "DramaShort ID" to visibleDramaShort,
-                            "ReelShort Short Drama ID" to visibleReelShort,
                             "Drama Pendek (DramaBox ID)" to visibleDramaBox,
                             "Anichin Donghua Sub Indo" to visibleAnichinCo,
                             "Complete / Tamat Series" to state.completedVideos.filter(visibleFilter),
@@ -1805,9 +1775,7 @@ private fun VideoPlayerDialog(
     val isShortDrama = state.selectedSeries?.source in setOf(
         VideoSourceType.DRAMABOX,
         VideoSourceType.WEBDRACIN,
-        VideoSourceType.DRAMASHORT,
-        VideoSourceType.DRACINEMA,
-        VideoSourceType.REELSHORT
+        VideoSourceType.DRAMASHORT
     )
     var resizeIdx by remember(isShortDrama, isFullscreen) {
         mutableIntStateOf(if (isShortDrama && isFullscreen) 1 else 0) // Fit / Zoom / Fill
@@ -2005,7 +1973,7 @@ private fun VideoPlayerDialog(
                 VideoSourceType.DRAMABOX -> "https://www.dramaboxdb.com/"
                 VideoSourceType.WEBDRACIN -> "https://webdracin.com/"
         VideoSourceType.DRAMASHORT -> "https://dramashort.web.id/"
-        VideoSourceType.DRACINEMA -> "https://www.dracinema.com/"
+        VideoSourceType.DRAMASHORT -> "https://www.dramashort.com/"
         VideoSourceType.ANOBOY -> "https://anoboy.art/"
         VideoSourceType.KURAMANIME -> "https://v21.kuramanime.bet/"
         VideoSourceType.KURONIME -> "https://kuronime.sbs/"
@@ -2019,7 +1987,6 @@ private fun VideoPlayerDialog(
         VideoSourceType.DRAKORID -> "https://drakorid.bar/"
         VideoSourceType.CUTAD -> "https://www.cutad.web.id/"
         VideoSourceType.DCPLAY -> "https://www.nontondramachina.me/"
-                VideoSourceType.REELSHORT -> "https://www.reelshort.com/"
                 VideoSourceType.ANICHIN_CO -> "https://anichin.com.co/"
                 VideoSourceType.ANIMEXIN -> "https://animexin.dev/"
                 else -> stream.embedUrl.ifBlank { "https://www.sankavollerei.web.id/" }
@@ -2404,7 +2371,7 @@ private fun VideoPlayerDialog(
                                     VideoSourceType.DRAMABOX -> "https://www.dramaboxdb.com/"
                                     VideoSourceType.WEBDRACIN -> "https://webdracin.com/"
         VideoSourceType.DRAMASHORT -> "https://dramashort.web.id/"
-        VideoSourceType.DRACINEMA -> "https://www.dracinema.com/"
+        VideoSourceType.DRAMASHORT -> "https://www.dramashort.com/"
         VideoSourceType.ANOBOY -> "https://anoboy.art/"
         VideoSourceType.KURAMANIME -> "https://v21.kuramanime.bet/"
         VideoSourceType.KURONIME -> "https://kuronime.sbs/"
@@ -2418,7 +2385,6 @@ private fun VideoPlayerDialog(
         VideoSourceType.DRAKORID -> "https://drakorid.bar/"
         VideoSourceType.CUTAD -> "https://www.cutad.web.id/"
         VideoSourceType.DCPLAY -> "https://www.nontondramachina.me/"
-                                    VideoSourceType.REELSHORT -> "https://www.reelshort.com/"
                                     VideoSourceType.ANICHIN_CO -> "https://anichin.com.co/"
                                     VideoSourceType.ANIMEXIN -> "https://animexin.dev/"
                                     VideoSourceType.MOVIES_HD -> "https://www.themoviedb.org/"

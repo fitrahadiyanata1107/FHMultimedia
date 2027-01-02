@@ -55,7 +55,6 @@ data class VideoLibraryUiState(
     val dramaBoxList: List<VideoSeries> = emptyList(),
     val webDracinList: List<VideoSeries> = emptyList(),
     val dramaShortList: List<VideoSeries> = emptyList(),
-    val draCinemaList: List<VideoSeries> = emptyList(),
     val anoboyList: List<VideoSeries> = emptyList(),
     val kuramanimeList: List<VideoSeries> = emptyList(),
     val kuronimeList: List<VideoSeries> = emptyList(),
@@ -69,7 +68,6 @@ data class VideoLibraryUiState(
     val drakorIdList: List<VideoSeries> = emptyList(),
     val cutadList: List<VideoSeries> = emptyList(),
     val dcplayList: List<VideoSeries> = emptyList(),
-    val reelShortList: List<VideoSeries> = emptyList(),
     val anichinCoList: List<VideoSeries> = emptyList(),
     val animeXinList: List<VideoSeries> = emptyList(),
     val animeIndo: List<VideoSeries> = emptyList(),
@@ -236,7 +234,6 @@ class VideoViewModel(
                         dramaBoxList = cat.dramaBoxList,
                         webDracinList = cat.webDracinList,
                         dramaShortList = cat.dramaShortList,
-                        draCinemaList = cat.draCinemaList,
                         anoboyList = cat.anoboyList,
                         kuramanimeList = cat.kuramanimeList,
                         kuronimeList = cat.kuronimeList,
@@ -250,7 +247,6 @@ class VideoViewModel(
                         drakorIdList = cat.drakorIdList,
                         cutadList = cat.cutadList,
                         dcplayList = cat.dcplayList,
-                        reelShortList = cat.reelShortList,
                         anichinCoList = cat.anichinCoList,
                         animeXinList = cat.animeXinList,
                         animeIndo = cat.animeIndo,
@@ -784,8 +780,7 @@ class VideoViewModel(
             else -> _state.value.selectedSeries?.source in setOf(
                 VideoSourceType.DRAMABOX,
                 VideoSourceType.WEBDRACIN,
-        VideoSourceType.DRAMASHORT,
-                VideoSourceType.REELSHORT
+                VideoSourceType.DRAMASHORT
             )
         }
         val targetIdx = if (isAscending) idx + deltaFromOlderToNewer else idx - deltaFromOlderToNewer

@@ -494,7 +494,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
             if (bookId.isBlank() || title.isBlank() || !seen.add(bookId)) return
             val cover = normalizeDramaBoxCover(b.optString("cover").ifBlank { b.optString("coverWap") })
             val epCount = b.optInt("chapterCount", 0).takeIf { it > 0 } ?: b.optInt("totalEpisodes", 0)
-            val badge = if (epCount > 0) "Short $epCount Ep" else "DramaBox ID"
+            val badge = if (epCount > 0) "Free / $epCount Ep" else "DramaBox ID"
             out.add(
                 VideoSeries(
                     id = "db:$bookId",
@@ -1079,9 +1079,6 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
         if (episodeId.startsWith("wdplay:")) {
             return verifiedExtra.fetchWebDracinServers(episodeId)
         }
-        if (episodeId.startsWith("rsplay:")) {
-            return verifiedExtra.fetchReelShortServers(episodeId)
-        }
 
         val pageUrl = episodeId.removePrefix("epurl:").trim()
         val base = when (source) {
@@ -1189,16 +1186,14 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
             VideoSourceType.DONGHUAWORLD -> "$DONGHUA_WORLD_BASE/"
             VideoSourceType.DRAMABOX -> "$DRAMABOX_BASE/"
             VideoSourceType.WEBDRACIN -> "${NewVerifiedVideoSources.WEBDRACIN_BASE}/"
-            VideoSourceType.REELSHORT -> "${NewVerifiedVideoSources.REELSHORT_BASE}/"
             VideoSourceType.ANICHIN_CO -> "${NewVerifiedVideoSources.ANICHIN_CO_BASE}/"
             VideoSourceType.ANIMEXIN -> "${NewVerifiedVideoSources.ANIMEXIN_BASE}/"
             VideoSourceType.ANIWAYS -> "$ANIMEX_BASE/"
             else -> rawUrl
         }
 
-        // Direct media link (DramaBox MP4, WebDracin MP4/API-stream, ReelShort HLS, direct HLS/MP4)
+        // Direct media link (DramaBox MP4, WebDracin MP4/API-stream, direct HLS/MP4)
         if (server.source == VideoSourceType.WEBDRACIN ||
-            server.source == VideoSourceType.REELSHORT ||
             rawUrl.contains("/video/stream", true) ||
             rawUrl.contains(".m3u8", true) ||
             rawUrl.contains(".mp4", true) ||
@@ -1209,11 +1204,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
             } else {
                 emptyList()
             }
-            val customHeaders = if (server.source == VideoSourceType.REELSHORT) {
-                mapOf("Referer" to referer, "Origin" to NewVerifiedVideoSources.REELSHORT_BASE)
-            } else {
-                mapOf("Referer" to referer)
-            }
+            val customHeaders = mapOf("Referer" to referer)
             return ResolvedPlayableStream(
                 playUrl = rawUrl,
                 isDirectMedia = true,
