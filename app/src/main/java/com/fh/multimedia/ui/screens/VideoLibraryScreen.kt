@@ -2254,7 +2254,7 @@ private fun VideoPlayerDialog(
                     } else if (state.selectedSeries?.source == VideoSourceType.KLIKXXI) {
                         Modifier
                             .fillMaxWidth()
-                            .height(440.dp)
+                            .fillMaxHeight(0.66f)
                             .background(Color.Black)
                     } else {
                         Modifier
