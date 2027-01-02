@@ -102,7 +102,7 @@ class NewVerifiedVideoSources(
             }
         }
         Log.i(TAG, "WebDracin home loaded ${merged.size} unique dramas")
-        merged.take(45)
+        merged
     }
 
     /**
@@ -111,7 +111,7 @@ class NewVerifiedVideoSources(
     suspend fun searchWebDracin(query: String): List<VideoSeries> {
         val enc = URLEncoder.encode(query.trim(), "UTF-8")
         val html = fetchText("$WEBDRACIN_BASE/search?q=$enc", WEBDRACIN_BASE) ?: return emptyList()
-        return parseWebDracinCards(html).take(40)
+        return parseWebDracinCards(html)
     }
 
     internal fun parseWebDracinCards(html: String): List<VideoSeries> {
@@ -371,13 +371,13 @@ class NewVerifiedVideoSources(
 
     suspend fun fetchAnichinCoHome(): List<VideoSeries> {
         val html = fetchText("$ANICHIN_CO_BASE/", ANICHIN_CO_BASE) ?: return emptyList()
-        return parseAnichinCoCards(html).take(32)
+        return parseAnichinCoCards(html)
     }
 
     suspend fun searchAnichinCo(query: String): List<VideoSeries> {
         val enc = URLEncoder.encode(query.trim(), "UTF-8")
         val html = fetchText("$ANICHIN_CO_BASE/?s=$enc", ANICHIN_CO_BASE) ?: return emptyList()
-        return parseAnichinCoCards(html).take(30)
+        return parseAnichinCoCards(html)
     }
 
     internal fun parseAnichinCoCards(html: String): List<VideoSeries> {
@@ -467,13 +467,13 @@ class NewVerifiedVideoSources(
 
     suspend fun fetchAnimeXinHome(): List<VideoSeries> {
         val html = fetchText("$ANIMEXIN_BASE/", ANIMEXIN_BASE) ?: return emptyList()
-        return parseThemesiaCards(html, ANIMEXIN_BASE, VideoSourceType.ANIMEXIN, "ax:", "AnimeXin").take(32)
+        return parseThemesiaCards(html, ANIMEXIN_BASE, VideoSourceType.ANIMEXIN, "ax:", "AnimeXin")
     }
 
     suspend fun searchAnimeXin(query: String): List<VideoSeries> {
         val enc = URLEncoder.encode(query.trim(), "UTF-8")
         val html = fetchText("$ANIMEXIN_BASE/?s=$enc", ANIMEXIN_BASE) ?: return emptyList()
-        return parseThemesiaCards(html, ANIMEXIN_BASE, VideoSourceType.ANIMEXIN, "ax:", "AnimeXin").take(30)
+        return parseThemesiaCards(html, ANIMEXIN_BASE, VideoSourceType.ANIMEXIN, "ax:", "AnimeXin")
     }
 
     suspend fun fetchAnimeXinDetail(seriesId: String): VideoSeriesDetail? {

@@ -64,6 +64,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -114,6 +115,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -1156,7 +1158,9 @@ private fun VideoSectionCarousel(
             if (src in setOf(
                     VideoSourceType.LK21, VideoSourceType.KLIKXXI, VideoSourceType.ANIMEKU,
                     VideoSourceType.NONTONANIMEID, VideoSourceType.ANOBOY, VideoSourceType.KURAMANIME,
-                    VideoSourceType.KURONIME, VideoSourceType.OPLOVERZ, VideoSourceType.NIMEGAMI
+                    VideoSourceType.KURONIME, VideoSourceType.OPLOVERZ, VideoSourceType.NIMEGAMI,
+                    VideoSourceType.NONTONDRAMA, VideoSourceType.DRAKORID,
+                    VideoSourceType.CUTAD, VideoSourceType.DCPLAY
                 )
             ) {
                 isLoadingGenre = true
@@ -1227,14 +1231,27 @@ private fun VideoSectionCarousel(
                             )
                         }
                     }
+                    val pageSize = 30
+                    val totalPages = ((filteredItems.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+                    var currentPage by remember(selectedTag, filteredItems.size) { mutableIntStateOf(1) }
+                    val safePage = currentPage.coerceIn(1, totalPages)
+                    val pagedItems = remember(filteredItems, safePage) {
+                        val start = (safePage - 1) * pageSize
+                        filteredItems.subList(start.coerceAtMost(filteredItems.size), (start + pageSize).coerceAtMost(filteredItems.size))
+                    }
+                    val gridState = rememberLazyGridState()
+                    LaunchedEffect(safePage, selectedTag) {
+                        gridState.scrollToItem(0)
+                    }
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Adaptive(120.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        items(filteredItems, key = { "all_${it.source}_${it.id}" }) { item ->
+                        items(pagedItems, key = { "all_${it.source}_${it.id}" }) { item ->
                             VideoSeriesCard(
                                 item = item,
                                 isBookmarked = bookmarkedKeys.contains("${item.source}_${item.id}"),
@@ -1244,6 +1261,34 @@ private fun VideoSectionCarousel(
                                     onItemClick(item)
                                 }
                             )
+                        }
+                    }
+                    if (totalPages > 1) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = { currentPage = (safePage - 1).coerceAtLeast(1) },
+                                enabled = safePage > 1
+                            ) {
+                                Text("Sebelumnya", fontSize = 12.sp)
+                            }
+                            Text(
+                                text = "Hal $safePage / $totalPages (${filteredItems.size})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(
+                                onClick = { currentPage = (safePage + 1).coerceAtMost(totalPages) },
+                                enabled = safePage < totalPages
+                            ) {
+                                Text("Berikutnya", fontSize = 12.sp)
+                            }
                         }
                     }
                 }

@@ -126,7 +126,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
             )
         }
         Log.i(TAG, "AnimeIndo home: ${out.size} items")
-        return out.take(30)
+        return out
     }
 
     suspend fun searchAnimeIndo(query: String): List<VideoSeries> {
@@ -196,7 +196,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
 
     suspend fun fetchAnimasuHome(): List<VideoSeries> {
         val html = getHtml("$ANIMASU_BASE/", ANIMASU_BASE) ?: return emptyList()
-        return parseAnimasuCards(Jsoup.parse(html, ANIMASU_BASE)).take(30)
+        return parseAnimasuCards(Jsoup.parse(html, ANIMASU_BASE))
     }
 
     suspend fun searchAnimasu(query: String): List<VideoSeries> {
@@ -282,7 +282,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
             if (merged.size >= 36) break
         }
         Log.i(TAG, "LayarAsia home: ${merged.size} items")
-        return merged.take(36)
+        return merged
     }
 
     suspend fun searchLayarAsia(query: String): List<VideoSeries> {
@@ -379,7 +379,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
     suspend fun fetchDonghuaWorldHome(): List<VideoSeries> {
         val html = getHtml("$DONGHUA_WORLD_BASE/", DONGHUA_WORLD_BASE) ?: return emptyList()
         return parseWpAnimeStreamCards(Jsoup.parse(html, DONGHUA_WORLD_BASE), DONGHUA_WORLD_BASE, VideoSourceType.DONGHUAWORLD, "dw:")
-            .take(30)
+            .distinctBy { it.id }
     }
 
     suspend fun searchDonghuaWorld(query: String): List<VideoSeries> {
@@ -653,7 +653,7 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
         val t3 = getTmdbJson("/tv/popular?language=id-ID&page=1")?.optJSONArray("results")
         val merged = (parseTmdbList(t1) + parseTmdbList(t2, "movie") + parseTmdbList(t3, "tv"))
             .distinctBy { it.id }
-            .take(36)
+            .distinctBy { "${it.source}_${it.id}" }
         Log.i(TAG, "MoviesHD home: ${merged.size} items")
         return merged
     }
@@ -698,15 +698,15 @@ class ExtendedVideoSources(private val client: OkHttpClient) {
                 }
 
                 linkedMapOf(
-                    "trending" to trendingDef.await().take(24),
-                    "indonesia" to indoDef.await().take(24),
-                    "now_playing" to nowPlayingDef.await().take(24),
-                    "top_rated" to topRatedDef.await().take(24),
-                    "action" to actionDef.await().take(24),
-                    "scifi" to scifiDef.await().take(24),
-                    "horror" to horrorDef.await().take(24),
-                    "comedy" to comedyDef.await().take(24),
-                    "upcoming" to upcomingDef.await().take(24)
+                    "trending" to trendingDef.await(),
+                    "indonesia" to indoDef.await(),
+                    "now_playing" to nowPlayingDef.await(),
+                    "top_rated" to topRatedDef.await(),
+                    "action" to actionDef.await(),
+                    "scifi" to scifiDef.await(),
+                    "horror" to horrorDef.await(),
+                    "comedy" to comedyDef.await(),
+                    "upcoming" to upcomingDef.await()
                 )
             }
         }

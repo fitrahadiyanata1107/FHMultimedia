@@ -167,10 +167,10 @@ class VideoLibrarySource(
             val animekuDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.ANIMEKU, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val lk21Def = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.LK21, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
             val klikxxiDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.KLIKXXI, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
-            val nontonDramaDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.NONTONDRAMA, 40) }.getOrDefault(emptyList()) }
-            val drakorIdDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.DRAKORID, 40) }.getOrDefault(emptyList()) }
-            val cutadDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.CUTAD, 40) }.getOrDefault(emptyList()) }
-            val dcplayDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.DCPLAY, 40) }.getOrDefault(emptyList()) }
+            val nontonDramaDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.NONTONDRAMA, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
+            val drakorIdDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.DRAKORID, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
+            val cutadDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.CUTAD, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
+            val dcplayDef = async { runCatching { idAnimeExtra.fetchHome(VideoSourceType.DCPLAY, Int.MAX_VALUE) }.getOrDefault(emptyList()) }
                     val anichinCoDef = async { runCatching { extended.verifiedExtra.fetchAnichinCoHome() }.getOrDefault(emptyList()) }
                     val animeXinDef = async { runCatching { extended.verifiedExtra.fetchAnimeXinHome() }.getOrDefault(emptyList()) }
 
@@ -231,7 +231,7 @@ class VideoLibrarySource(
                                 if (i < pool.size) add(pool[i])
                             }
                         }
-                    }.distinctBy { "${it.source}_${it.id}" }.take(45)
+                    }.distinctBy { "${it.source}_${it.id}" }
 
                     // Completed / Tamat section ("Complete Chapter / Series")
                     val allCompleted = buildList {
