@@ -101,8 +101,11 @@ class IndonesianAnimeExtraSources(private val client: OkHttpClient) {
         }
     }.getOrNull()
 
+    var dynamicMirrorProvider: ((VideoSourceType) -> List<String>)? = null
+
     private fun fetchHtmlWithFallback(cfg: SiteConfig, path: String): String? {
-        val candidates = listOf(cfg.baseUrl) + cfg.fallbackBaseUrls
+        val dynamic = dynamicMirrorProvider?.invoke(cfg.source).orEmpty()
+        val candidates = (listOf(cfg.baseUrl) + cfg.fallbackBaseUrls + dynamic).distinct()
         for (base in candidates) {
             val url = if (path.isBlank()) base else "$base$path"
             val html = fetchHtml(url, "$base/")

@@ -79,6 +79,10 @@ class VideoLibrarySource(
 ) {
     private val extended = ExtendedVideoSources(okHttpClient)
     private val idAnimeExtra = IndonesianAnimeExtraSources(okHttpClient)
+
+    fun bindDynamicMirrorProvider(provider: (VideoSourceType) -> List<String>) {
+        idAnimeExtra.dynamicMirrorProvider = provider
+    }
     companion object {
         private const val BASE = "https://www.sankavollerei.web.id"
         private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36"

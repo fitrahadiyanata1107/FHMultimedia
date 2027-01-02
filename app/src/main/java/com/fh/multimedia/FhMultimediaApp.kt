@@ -25,6 +25,7 @@ import com.fh.multimedia.data.remote.TranslateService
 import com.fh.multimedia.data.remote.VideoLibrarySource
 import com.fh.multimedia.data.remote.WeebCentralSource
 import com.fh.multimedia.data.repository.ComicRepository
+import com.fh.multimedia.data.source.RemoteSourceRegistryClient
 import com.fh.multimedia.data.sync.AccountCloudSyncManager
 import com.fh.multimedia.data.update.GitHubOtaUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +98,9 @@ class FhMultimediaApp : Application() {
     lateinit var otaUpdater: GitHubOtaUpdater
         private set
 
+    lateinit var remoteSourceRegistry: RemoteSourceRegistryClient
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
@@ -143,6 +147,11 @@ class FhMultimediaApp : Application() {
             context = this,
             okHttpClient = okHttpClient
         )
+        remoteSourceRegistry = RemoteSourceRegistryClient(okHttpClient)
+        videoLibrarySource.bindDynamicMirrorProvider { remoteSourceRegistry.getLiveMirrors(it) }
+        appScope.launch {
+            remoteSourceRegistry.refresh()
+        }
 
         appScope.launch {
             preferencesRepository.preferencesFlow.collect { prefs ->

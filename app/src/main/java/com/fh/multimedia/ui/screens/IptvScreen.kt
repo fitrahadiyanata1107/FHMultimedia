@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -76,13 +77,18 @@ fun IptvScreen(
     val app = remember(context) { context.applicationContext as? FhMultimediaApp }
     val client = remember(app) { app?.okHttpClient ?: okhttp3.OkHttpClient() }
 
-    val playlists = remember {
+    val remoteIptv by (app?.remoteSourceRegistry?.iptvPlaylists?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(emptyList()) })
+    val defaultPlaylists = remember {
         listOf(
             "Indonesia" to "https://iptv-org.github.io/iptv/countries/id.m3u",
             "News" to "https://iptv-org.github.io/iptv/categories/news.m3u",
             "Movies" to "https://iptv-org.github.io/iptv/categories/movies.m3u",
             "Music" to "https://iptv-org.github.io/iptv/categories/music.m3u"
         )
+    }
+    val playlists = remember(remoteIptv) {
+        if (remoteIptv.isNotEmpty()) remoteIptv else defaultPlaylists
     }
 
     var selectedPlaylistIdx by remember { mutableStateOf(0) }
