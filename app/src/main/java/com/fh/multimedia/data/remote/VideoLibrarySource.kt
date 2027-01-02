@@ -228,7 +228,7 @@ class VideoLibrarySource(
 
                     // Latest fresh uploads across all sources in interleaved order at top of Home
                     val latestInterleaved = buildList {
-                        val pools = listOf(laHome, wdHome, rsHome, dbHome, axHome, acHome, mhTrend.ifEmpty { mhHome }, awAiring, sameRecent, aiHome, dLatest, dwHome, ongoing, amHome)
+                        val pools = listOf(laHome, wdHome, dbHome, axHome, acHome, mhTrend.ifEmpty { mhHome }, awAiring, sameRecent, aiHome, dLatest, dwHome, ongoing, amHome)
                         val maxLen = pools.maxOfOrNull { it.size } ?: 0
                         for (i in 0 until maxLen) {
                             for (pool in pools) {
@@ -244,7 +244,6 @@ class VideoLibrarySource(
                         addAll(awTop.filter { it.status.equals("Completed", ignoreCase = true) })
                         addAll(laHome.filter { it.status.equals("Completed", ignoreCase = true) })
                         addAll(wdHome.filter { it.status.equals("Completed", ignoreCase = true) })
-                        addAll(rsHome.filter { it.status.equals("Completed", ignoreCase = true) })
                         addAll(acHome.filter { it.status.equals("Completed", ignoreCase = true) })
                         addAll(dbHome.filter { it.status.equals("Completed", ignoreCase = true) })
                         addAll((mhHome + mhTop).filter { it.status.equals("Completed", ignoreCase = true) })
